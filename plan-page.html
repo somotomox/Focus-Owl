@@ -1,0 +1,1161 @@
+<!-- Without this a phone lays the page out at about 980px and scales it down,
+     so the media queries below never see a phone and the page arrives as a
+     shrunken desktop. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus Owl — Build Plan</title>
+
+<style>
+  :root {
+    --ground:      #EFF2F5;
+    --surface:     #FFFFFF;
+    --surface-2:   #F7F9FB;
+    --ink:         #0E141A;
+    --ink-mid:     #3D4C5A;
+    --ink-soft:    #64748399;
+    --ink-muted:   #5C6B7A;
+    --line:        #D6DFE7;
+    --line-soft:   #E5EBF0;
+    --accent:      #2C4FE0;
+    --accent-deep: #1C36A8;
+    --accent-wash: #E6EBFD;
+    --ochre:       #9A6410;
+    --ochre-wash:  #FAF0DC;
+    --ok:          #14705A;
+    --ok-wash:     #DFF0EA;
+    --stop:        #A8342E;
+
+    --display: "Segoe UI Variable Display", "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --body: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --mono: "Cascadia Mono", "Cascadia Code", ui-monospace, Consolas, "SF Mono", Menlo, monospace;
+
+    --measure: 68ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:      #0B0F14;
+      --surface:     #121820;
+      --surface-2:   #171F29;
+      --ink:         #E4EBF2;
+      --ink-mid:     #AFBECC;
+      --ink-soft:    #7A8B9B99;
+      --ink-muted:   #93A3B3;
+      --line:        #24303C;
+      --line-soft:   #1C2630;
+      --accent:      #7E9CFF;
+      --accent-deep: #A8BCFF;
+      --accent-wash: #17203A;
+      --ochre:       #DCA54E;
+      --ochre-wash:  #2A2114;
+      --ok:          #4FC3A1;
+      --ok-wash:     #10261F;
+      --stop:        #E27B73;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:      #0B0F14;
+    --surface:     #121820;
+    --surface-2:   #171F29;
+    --ink:         #E4EBF2;
+    --ink-mid:     #AFBECC;
+    --ink-soft:    #7A8B9B99;
+    --ink-muted:   #93A3B3;
+    --line:        #24303C;
+    --line-soft:   #1C2630;
+    --accent:      #7E9CFF;
+    --accent-deep: #A8BCFF;
+    --accent-wash: #17203A;
+    --ochre:       #DCA54E;
+    --ochre-wash:  #2A2114;
+    --ok:          #4FC3A1;
+    --ok-wash:     #10261F;
+    --stop:        #E27B73;
+  }
+
+  body {
+    background: var(--ground);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: clamp(2rem, 6vw, 5rem) clamp(1.1rem, 4vw, 3rem) 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3.5rem;
+  }
+
+  /* ---------- masthead ---------- */
+
+  .masthead {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    padding-bottom: 2.25rem;
+    border-bottom: 2px solid var(--ink);
+  }
+
+  .kicker {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.4rem;
+  }
+
+  .kicker span:not(:first-child) { color: var(--ink-muted); }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(2.3rem, 6.5vw, 3.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  .standfirst {
+    font-size: clamp(1.05rem, 2.4vw, 1.22rem);
+    line-height: 1.55;
+    color: var(--ink-mid);
+    max-width: 56ch;
+    margin: 0;
+  }
+
+  .status-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    background: var(--surface);
+    color: var(--ink-mid);
+  }
+
+  .tag.live { border-color: var(--accent); color: var(--accent); background: var(--accent-wash); }
+
+  /* ---------- sections ---------- */
+
+  section { display: flex; flex-direction: column; gap: 1.35rem; }
+
+  .sec-head { display: flex; flex-direction: column; gap: 0.55rem; }
+
+  .eyebrow {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .eyebrow::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  h2 {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 3.6vw, 2rem);
+    line-height: 1.12;
+    letter-spacing: -0.022em;
+    text-wrap: balance;
+    margin: 0;
+  }
+
+  h3 {
+    font-family: var(--display);
+    font-weight: 650;
+    font-size: 1.06rem;
+    letter-spacing: -0.006em;
+    margin: 0.7rem 0 0;
+    color: var(--ink);
+  }
+
+  p { margin: 0; max-width: var(--measure); }
+
+  a { color: var(--accent); text-underline-offset: 2px; }
+  a:focus-visible, .tag:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  strong { font-weight: 700; color: var(--ink); }
+
+  ul, ol { margin: 0; padding-left: 1.3rem; max-width: var(--measure); display: flex; flex-direction: column; gap: 0.45rem; }
+  li::marker { color: var(--ink-muted); }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--surface-2);
+    border: 1px solid var(--line-soft);
+    border-radius: 2px;
+    padding: 0.08em 0.32em;
+  }
+
+  /* ---------- decision cards (option A / B) ---------- */
+
+  .options { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); }
+
+  .opt {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .opt.chosen { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+
+  .opt-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .opt.chosen .opt-label { color: var(--accent); }
+
+  .opt-title { font-family: var(--display); font-weight: 650; font-size: 1.05rem; line-height: 1.25; }
+  .opt p { font-size: 0.94rem; color: var(--ink-mid); }
+
+  /* ---------- callout ---------- */
+
+  .callout {
+    background: var(--ochre-wash);
+    border: 1px solid color-mix(in srgb, var(--ochre) 35%, transparent);
+    border-left: 3px solid var(--ochre);
+    border-radius: 2px;
+    padding: 1.05rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .callout .co-label {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ochre);
+  }
+
+  .callout p { font-size: 0.95rem; max-width: 64ch; }
+
+  /* ---------- spec block ---------- */
+
+  .spec {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 2px;
+    overflow-x: auto;
+  }
+
+  .spec pre {
+    margin: 0;
+    padding: 1.05rem 1.2rem;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: var(--ink-mid);
+    white-space: pre;
+  }
+
+  .spec .hl { color: var(--accent-deep); font-weight: 600; }
+  .spec .cm { color: var(--ink-muted); font-style: italic; }
+
+  /* ---------- tables ---------- */
+
+  .tw { overflow-x: auto; border: 1px solid var(--line); border-radius: 3px; background: var(--surface); }
+
+  table { border-collapse: collapse; width: 100%; font-family: var(--display); font-size: 0.885rem; line-height: 1.5; }
+
+  th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+    padding: 0.7rem 0.95rem;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  td { padding: 0.72rem 0.95rem; border-bottom: 1px solid var(--line-soft); vertical-align: top; color: var(--ink-mid); }
+  tr:last-child td { border-bottom: none; }
+  td strong { color: var(--ink); }
+  td code { font-size: 0.8em; }
+
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--ink-muted); white-space: nowrap; }
+  .cell-em { color: var(--ink); font-weight: 600; }
+  .w-narrow { width: 1%; }
+
+  .risk-hi, .risk-md, .risk-lo {
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding: 0.2rem 0.45rem;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .risk-hi { background: color-mix(in srgb, var(--stop) 16%, transparent); color: var(--stop); }
+  .risk-md { background: var(--ochre-wash); color: var(--ochre); }
+  .risk-lo { background: var(--ok-wash); color: var(--ok); }
+
+  /* ---------- scope columns ---------- */
+
+  .scope { display: grid; gap: 1.4rem; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+
+  .scope-col { display: flex; flex-direction: column; gap: 0.7rem; }
+
+  .scope-col > .eyebrow::after { background: currentColor; opacity: 0.28; }
+  .scope-col.in > .eyebrow { color: var(--ok); }
+  .scope-col.out > .eyebrow { color: var(--ink-muted); }
+
+  .scope-col ol, .scope-col ul { font-size: 0.94rem; color: var(--ink-mid); }
+
+  /* ---------- wins list ---------- */
+
+  .wins { display: grid; gap: 0.7rem; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+  .win {
+    background: var(--ok-wash);
+    border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+    border-radius: 3px;
+    padding: 0.85rem 1rem;
+    font-size: 0.9rem;
+    font-family: var(--display);
+    color: var(--ink-mid);
+  }
+
+  .win b { display: block; font-weight: 650; color: var(--ok); margin-bottom: 0.2rem; }
+
+  /* ---------- totals ---------- */
+
+  .total-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem 1.2rem;
+    background: var(--accent-wash);
+    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border-radius: 3px;
+  }
+
+  .total-line .figure {
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    letter-spacing: -0.02em;
+    color: var(--accent-deep);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .total-line .note { font-size: 0.92rem; color: var(--ink-mid); }
+
+  /* ---------- footer ---------- */
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding-top: 1.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+  }
+
+  footer ul { padding-left: 1.1rem; gap: 0.3rem; }
+  footer a { color: var(--ink-mid); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="kicker">
+      <span>Build plan</span><span>Android first · Flutter</span><span>Planning only — no code yet</span>
+    </div>
+    <h1>Focus Owl: a focus timer that keeps watch while you work</h1>
+    <p class="standfirst">
+      Write down what you're doing and how long it should take. The front camera checks, a couple of times a
+      second, whether your face is present and pointed at the screen. Switch to another app and it names the
+      app and what it's costing your deadline. When the budget runs out it stops and asks whether you actually
+      finished. Nothing leaves the device — the release build doesn't even have permission to reach the
+      internet.
+    </p>
+    <div class="status-strip">
+      <span class="tag live">100% on-device</span>
+      <span class="tag">No accounts</span>
+      <span class="tag">No network permission</span>
+      <span class="tag">≈$25 to launch</span>
+      <span class="tag">≈9–10 weeks part-time</span>
+    </div>
+  </header>
+
+  <!-- 1 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">The constraint that shapes everything</div>
+      <h2>Android will not let the camera run in the background</h2>
+    </div>
+    <p>
+      Since Android 9, an app can't touch the camera without a visible activity. Android 14 requires a
+      <code>camera</code> foreground-service type plus the <code>FOREGROUND_SERVICE_CAMERA</code> permission —
+      and even then the service must be <em>started while your app is visible</em>. On top of that, Play requires
+      a Console declaration with a written justification and a demo video for any foreground service type.
+    </p>
+    <p>Two designs follow from that, and picking one now saves weeks later.</p>
+
+    <div class="options">
+      <div class="opt chosen">
+        <div class="opt-label"><span>Option A</span><span>chosen for v1</span></div>
+        <div class="opt-title">Session runs with the app open, screen on</div>
+        <p>
+          No foreground service, no FGS declaration, no demo video, minimal review surface. A wakelock keeps
+          the screen awake and a dimmed focus screen limits burn. This matches how the app is genuinely used —
+          the phone is propped up as a monitor, not sitting in your pocket.
+        </p>
+      </div>
+      <div class="opt">
+        <div class="opt-label"><span>Option B</span><span>deferred to v2</span></div>
+        <div class="opt-title">Session survives minimizing the app</div>
+        <p>
+          Adds <code>FOREGROUND_SERVICE_CAMERA</code>, a persistent notification, the Play Console FGS
+          declaration and demo video, more battery drain, and more rejection risk. Worth revisiting only
+          if users actually ask for it.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1a -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Brand</div>
+      <h2>The owl is the explanation for the camera</h2>
+    </div>
+    <p>
+      It runs through the whole product rather than just sitting on the icon, and it does something useful:
+      it gives the camera a character. Something is watching, kindly, on your behalf. That is a much easier
+      idea to accept than "an app is using your front camera," even though they are the same sentence.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>State</th><th>What the app says</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Focused</td><td>Eyes on you</td></tr>
+          <tr><td class="cell-em">Face lost, inside the grace period</td><td>Lost sight of you</td></tr>
+          <tr><td class="cell-em">Grace expired</td><td>You wandered off</td></tr>
+          <tr><td class="cell-em">In another app</td><td>You wandered off. Chapter 3 has 9 minutes left</td></tr>
+          <tr><td class="cell-em">Camera promise on the welcome screen</td><td>A watchful owl, not a nosy one</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The mark</h3>
+    <p>
+      An owl face built from four shapes: two brows sweeping out wide from a centre peak, two ring eyes, and a
+      beak below. The rings are deliberately the same shape as the session dial, so the logo and the main
+      screen speak the same visual language. Four shapes is also what lets it survive at 36px in a
+      notification tray. The wordmark is <strong>FOCUS OWL</strong>, set heavy with wide tracking beneath the
+      mark; the prototype uses a system font as a stand-in and a designer should draw the final letterforms
+      before launch.
+    </p>
+
+    <h3>The discoverability problem, and what to do about it</h3>
+    <p>
+      Worth stating plainly, because it shapes the launch plan. <code>Focus + noun</code> is the most crowded
+      naming pattern on Play:
+      <a href="https://play.google.com/store/apps/details?id=com.shankardakolia.focustimer">Focus Timer</a>,
+      <a href="https://play.google.com/store/apps/details?id=co.pixo.apps.focuskeeper">Focus Keeper</a>,
+      <a href="https://play.google.com/store/apps/details?id=com.superelement.pomodoro">Focus To-Do</a>,
+      <a href="https://play.google.com/store/apps/details?id=focustree.app">Focus Tree</a>,
+      <a href="https://play.google.com/store/apps/details?id=com.shikudo.focus.google">Focus Plant</a> and
+      <a href="https://alternativeto.net/software/focus-bear">Focus Bear</a>, with
+      <a href="https://play.google.com/store/apps/details?id=cc.forestapp">Forest</a> above them all at over
+      six million downloads. Ranking for the word "focus" is not winnable in year one, so don't spend the
+      launch trying.
+    </p>
+
+    <div class="callout">
+      <div class="co-label">Three things that will actually move the needle</div>
+      <p>
+        <strong>1. Lead the listing with the camera, not with focus.</strong> Nobody else on that shelf can
+        say <em>"it knows whether you're actually at your desk."</em> Put it in the first eight words of the
+        short description.<br><br>
+        <strong>2. Let the icon differentiate.</strong> Every competitor is a tree, a plant or a bear in soft
+        green. A gold owl face on near-black will not be mistaken for any of them in a results list.<br><br>
+        <strong>3. Go long-tail in the full description:</strong> "camera focus timer", "presence detection
+        study timer", "tells you which app distracted you". Winnable phrases that describe features only you
+        have. Before Phase 0, confirm <code>focusowl</code> is clear on Play, as a domain and as a handle,
+        because the package id is permanent once published.
+      </p>
+    </div>
+  </section>
+
+  <!-- 1b -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Three attention signals</div>
+      <h2>The camera alone doesn't catch doom-scrolling</h2>
+    </div>
+    <p>
+      Face detection tells you someone walked away. It cannot tell you that they're sitting perfectly still,
+      staring at the screen, four minutes deep into Instagram. The app measures distraction three ways because
+      they fail differently.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Signal</th><th>Source</th><th>Catches</th><th class="w-narrow">Always on?</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Face attention</td><td>Front camera + ML Kit</td><td>You walked away, turned around, put your head down</td><td>Needs CAMERA</td></tr>
+          <tr><td class="cell-em">App switching</td><td>Android usage access</td><td>You're scrolling instead of working — names the specific app</td><td>Optional</td></tr>
+          <tr><td class="cell-em">App backgrounded</td><td>Flutter lifecycle</td><td>Anything else that pulled you off — a call, the launcher</td><td>Free, always</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Losing the camera is the signal, not the problem</h3>
+    <p>
+      When you switch apps, Android instantly revokes our camera access. That sounds like a failure mode.
+      It's the cleanest signal we get:
+    </p>
+
+    <div class="spec">
+<pre><span class="hl">AppLifecycleState.paused</span> fires
+  → release the camera <span class="cm">(mandatory anyway)</span>
+  → close the current focus segment
+  → post a notification naming where you went
+  → schedule escalating nudges <span class="cm">(inexact alarms)</span>
+
+<span class="hl">AppLifecycleState.resumed</span> fires
+  → UsageStatsManager.queryEvents(gapStart, now)
+  → walk ACTIVITY_RESUMED / ACTIVITY_PAUSED
+  → attribute every second of the gap to a package
+  → write app_usage_events, show the "back on track" sheet</pre>
+    </div>
+
+    <p>
+      Because the feature only ever runs while you're actively using the phone, the device is never in doze —
+      so inexact alarms fire within seconds of target. No foreground service, no exact-alarm permission, no
+      Play declaration.
+    </p>
+
+    <div class="callout">
+      <div class="co-label">The one open technical risk</div>
+      <p>
+        Android 11+ package visibility means <code>getApplicationInfo()</code> throws for packages you can't
+        see, so turning a package name into "Instagram" needs a <code>&lt;queries&gt;</code> block matching
+        <code>MAIN</code> + <code>LAUNCHER</code> — not <code>QUERY_ALL_PACKAGES</code>, which carries a
+        declaration form and a narrow approved-use list a focus app is unlikely to fit. Reviewers have
+        sometimes treated very broad <code>&lt;queries&gt;</code> as equivalent. <strong>Build per-app naming
+        behind a config flag</strong> so the fallback — aggregate off-app time with no names — is a switch,
+        not a rewrite. The core feature survives either way.
+      </p>
+    </div>
+
+    <h3>How the nudges escalate</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Trigger</th><th class="w-narrow">Timing</th><th>Behaviour</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Grace expires — face gone, app still open</td><td class="num">~15s</td><td>Soft in-app chime, screen cools from amber to blue</td></tr>
+          <tr><td class="cell-em">You open another app</td><td class="num">immediate</td><td>Silent notification naming the app</td></tr>
+          <tr><td class="cell-em">Still away</td><td class="num">60s</td><td>Vibrate — "42m left on today's goal"</td></tr>
+          <tr><td class="cell-em">Still away</td><td class="num">3 min</td><td>Sound + expanded nudge <span style="opacity:.7">(off by default)</span></td></tr>
+          <tr><td class="cell-em">Still away</td><td class="num">8 min</td><td>Session auto-ends and saves what you earned</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Every tier is a separate toggle, and nothing ever fires outside a running session. Exact alarms are
+      deliberately not used — Play permits <code>SCHEDULE_EXACT_ALARM</code> only for alarm-clock and calendar
+      apps.
+    </p>
+
+    <h3>Ten sounds, one per event</h3>
+    <p>
+      The phone is propped up in your eyeline, and glancing at it costs you the very thing the app is trying
+      to protect. So every event gets its own tone, and you learn what happened without looking.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Event</th><th class="w-narrow">Character</th><th>Shape</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Session starts</td><td class="num">rises</td><td>C5 into G5, soft</td></tr>
+          <tr><td class="cell-em">Step ticked off</td><td class="num">blip</td><td>short high triangle, D6</td></tr>
+          <tr><td class="cell-em">You looked away</td><td class="num">falls</td><td>A4 down to E4</td></tr>
+          <tr><td class="cell-em">You opened another app</td><td class="num">knocks</td><td>D5, D5, A4</td></tr>
+          <tr><td class="cell-em">Still away after a minute</td><td class="num">buzz</td><td>three even B4s</td></tr>
+          <tr><td class="cell-em">Still away after three</td><td class="num">urgent</td><td>E5, C#5, A4 descending</td></tr>
+          <tr><td class="cell-em">Five minutes left</td><td class="num">bell</td><td>single A5, long decay</td></tr>
+          <tr><td class="cell-em">Time's up</td><td class="num">chord</td><td>E5, C5, G4 stacked</td></tr>
+          <tr><td class="cell-em">Goal finished</td><td class="num">fanfare</td><td>C5 E5 G5 C6 arpeggio</td></tr>
+          <tr><td class="cell-em">All steps done early</td><td class="num">sparkle</td><td>G5, C6, E6</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      These are short synthesised tones rather than recordings: sine and triangle oscillators through a gentle
+      lowpass, 16ms attack, exponential decay. In Flutter that means a handful of small <code>.ogg</code>
+      assets rendered once from the same envelopes, well under 100KB in total. Four rules keep them from
+      becoming a nuisance: nothing plays outside a running session, every tier has its own toggle plus a master
+      switch, notification channels are declared with the right importance so Do Not Disturb behaves, and the
+      three-minute escalation ships off by default. Settings carries a preview list so people can hear each one
+      before deciding, which is the honest way to earn permission to make noise at all.
+    </p>
+
+  </section>
+
+  <!-- 1c -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Goals</div>
+      <h2>A goal is a named task, a clock, and a checklist</h2>
+    </div>
+    <p>
+      Not "three hours today" — <em>"Finish chapter 3 draft, 90 minutes, five steps"</em>. Today's goals form
+      an ordered queue; you pick one when you start a session, and the session runs against <em>that goal's</em>
+      remaining time. A goal accumulates focus across as many sittings as it takes, so a 90-minute goal you've
+      given 78 minutes shows 12 left even if that came from three separate sessions.
+    </p>
+
+    <div class="callout">
+      <div class="co-label">The rule you're most likely to argue with</div>
+      <p>
+        <strong>The goal clock does not pause when you're distracted.</strong> Focus time pauses; the deadline
+        doesn't. A deadline that politely waits while you scroll Instagram isn't a deadline, and the entire
+        point of a time budget is that spending it costs you something. The UI says this out loud in three
+        places so it never reads as a bug. If testers hate it, it becomes a setting rather than a rewrite —
+        the deadline is a single derived value.
+      </p>
+    </div>
+
+    <h3>Checklists, and the forecast they make possible</h3>
+    <p>
+      A goal can optionally carry an ordered list of steps, each with a name and a rough time estimate. You
+      tick them off as you work. Two things fall out of that — a completion percentage, and something far more
+      useful: <strong>a verdict on whether this is still achievable.</strong>
+    </p>
+    <p>
+      The percentage is counted <strong>by step, not weighted by your estimates.</strong> Weighting by "~25m"
+      guesses would let an optimistic number quietly inflate how done you look, and those guesses are the
+      least reliable data in the app. Equal weight is dumber and more honest.
+    </p>
+
+    <div class="spec">
+<pre>pStep     = stepsDone / stepsTotal
+<span class="hl">projected</span> = timeSpent / pStep          <span class="cm">// linear extrapolation, nothing clever</span>
+ratio     = projected / target</pre>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th class="w-narrow">Ratio</th><th>Verdict</th><th>What it says</th></tr></thead>
+        <tbody>
+          <tr><td class="num">0 steps</td><td class="cell-em">No signal yet</td><td>"Tick your first step and the app can start telling you whether this will fit."</td></tr>
+          <tr><td class="num">≤ 0.85</td><td class="cell-em">Ahead of the clock</td><td>"At this pace you finish around 14m early."</td></tr>
+          <tr><td class="num">0.85–1.05</td><td class="cell-em">On pace</td><td>"Projected 1h 28m against the 1h 30m you planned."</td></tr>
+          <tr><td class="num">1.05–1.30</td><td class="cell-em">Running tight</td><td>"At this pace you need about 1h 48m — roughly 18m over."</td></tr>
+          <tr><td class="num">&gt; 1.30</td><td class="cell-em">This won't fit</td><td>"You need about 2h 10m — 40m more than you planned. Add time or drop a step."</td></tr>
+          <tr><td class="num">all done</td><td class="cell-em">Every step ticked</td><td>Offers to close the goal early, with the time you saved.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>
+      Deliberately a straight linear extrapolation. It is explainable in one sentence, needs no model, no
+      training data and no network, and when it's wrong the user can see exactly why. The two-bar visual —
+      steps done above, time gone below — makes falling behind legible at a glance: <strong>when the time bar
+      is longer than the steps bar, you're losing.</strong> The forecast appears in three places: a compact
+      strip on the session screen, the full checklist screen, and the check-in itself.
+    </p>
+    <p>
+      <strong>Ticking the last step does not close the goal.</strong> You might still want to polish, so the
+      app shows an "all steps done, 12 minutes to spare" screen and asks. It never decides you're finished.
+    </p>
+
+    <h3>The check-in — the one thing the app can't infer</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th class="w-narrow">When</th><th>What happens</th></tr></thead>
+        <tbody>
+          <tr><td class="num">T−5 min</td><td>Single chime and a slim in-app banner. No takeover — you're still working. Configurable, or off.</td></tr>
+          <tr><td class="num">T−0</td><td>Full-screen checkpoint: <strong>"Did you finish it?"</strong> alongside the honest stats — focused time, focus rate, minutes lost to other apps.</td></tr>
+          <tr><td class="num">"Yes"</td><td>Celebration: time banked, under or over budget, streak, goals done today, and the next goal teed up ready to start.</td></tr>
+          <tr><td class="num">"Not yet"</td><td>Three ways forward, none framed as failure — <strong>add time</strong> (+15/30/45 and keep going), <strong>move it to tomorrow</strong> (top of tomorrow's queue), or <strong>park it and start the next goal</strong>. A quiet "mark it done anyway" sits underneath.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      The app never infers completion — it asks, and it says out loud that only you can know. Anything else
+      would be a guess dressed up as a feature.
+    </p>
+    <p>
+      <strong>Overruns feed the estimates.</strong> Every "not yet" is recorded against the goal. After a few,
+      the app stops letting you re-set the number that keeps failing and suggests a bigger one: <em>"Three of
+      your last five sessions on this goal ran over. Chapter drafts might just be a two-hour job for you."</em>
+    </p>
+
+    <h3>Streaks, carrying over, and why away time isn't deducted</h3>
+    <p>
+      A streak counts <strong>consecutive goal-days where you completed at least one goal.</strong> Moving a
+      goal to tomorrow does not break it — the streak measures showing up, not being perfect. A goal carried
+      more than once gets a visible "moved twice" badge: quiet pressure without punishment.
+    </p>
+    <p>
+      Away time follows the same principle — <strong>logged alongside your focus time, never subtracted from
+      it.</strong> Lose four minutes to Instagram and the eighteen-minute run before it stays intact, with the
+      four minutes shown as a separate red line on the timeline, in the summary, and in the weekly app report.
+      The punitive version tests badly: people stop opening the app rather than stop getting distracted.
+    </p>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Setting</th><th class="w-narrow">Default</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Warn before time runs out</td><td class="num">5 min</td></tr>
+          <tr><td class="cell-em">Ask if I finished when time is up</td><td class="num">on</td></tr>
+          <tr><td class="cell-em">Carry unfinished goals to tomorrow</td><td class="num">on</td></tr>
+          <tr><td class="cell-em">Suggest better estimates</td><td class="num">on</td></tr>
+          <tr><td class="cell-em">Auto-end session after away</td><td class="num">8 min</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">What you need — accounts &amp; money</div>
+      <h2>The whole v1 costs about $25</h2>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Item</th><th class="w-narrow">Cost</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Google Play developer account</td><td class="num">$25 once</td><td>Register as <strong>Personal</strong> or <strong>Organization</strong> — see the testing gate below</td></tr>
+          <tr><td class="cell-em">Identity verification</td><td class="num">free</td><td>Organization accounts need a D-U-N-S number; takes days to weeks</td></tr>
+          <tr><td class="cell-em">Privacy policy hosting</td><td class="num">free</td><td>GitHub Pages or Netlify. Must be a public, stable, non-editable URL</td></tr>
+          <tr><td class="cell-em">Domain</td><td class="num">~$12/yr</td><td>Optional — nicer than a <code>github.io</code> URL, not required</td></tr>
+          <tr><td class="cell-em">ML Kit face detection</td><td class="num">free</td><td>Runs on-device. No quota, no API key, no billing account</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <div class="co-label">Schedule risk — decide before you register</div>
+      <p>
+        Personal developer accounts created after 13 Nov 2023 must run a closed test with
+        <strong>12 testers opted in for 14 continuous days</strong> before they can even apply for production
+        access. "Opted in" means the tester accepted the invite <em>and</em> installed under the matching Google
+        account — invited-but-not-installed doesn't count. Organization accounts are exempt. This is two-plus
+        weeks of calendar time, so line testers up in week one rather than at the end.
+      </p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">What you need — hardware, tools, packages</div>
+      <h2>Kit list</h2>
+    </div>
+
+    <h3>Hardware</h3>
+    <ul>
+      <li>One real Android phone as primary dev device — the emulator's virtual camera is not adequate for testing face detection.</li>
+      <li>Ideally a second, low-end device (4GB RAM, older SoC). That's where frame rate and battery problems actually show up.</li>
+      <li>A phone stand or tripod. You're designing for a propped-up phone at roughly 50cm, and that changes the UI.</li>
+      <li>USB cable, and a room where you can test in poor light.</li>
+    </ul>
+
+    <h3>Software</h3>
+    <ul>
+      <li>Flutter SDK (stable channel) + Dart</li>
+      <li>Android Studio — for the SDK, emulator, and Logcat. JDK 17.</li>
+      <li>VS Code with the Flutter and Dart extensions, if you prefer it for editing</li>
+      <li>Git and a private GitHub repo</li>
+    </ul>
+
+    <h3>Flutter packages</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Package</th><th>Role</th></tr></thead>
+        <tbody>
+          <tr><td><code>camera</code></td><td>CameraController and <code>startImageStream</code> for raw frame access</td></tr>
+          <tr><td><code>google_mlkit_face_detection</code></td><td>On-device detection: bounding box, head pose angles, eye-open probability</td></tr>
+          <tr><td><code>drift</code> + <code>sqlite3_flutter_libs</code></td><td>Local database for sessions and focus segments</td></tr>
+          <tr><td><code>flutter_riverpod</code></td><td>State management</td></tr>
+          <tr><td><code>fl_chart</code></td><td>Daily and weekly focus charts</td></tr>
+          <tr><td><code>wakelock_plus</code></td><td>Keep the screen on during a session</td></tr>
+          <tr><td><code>permission_handler</code></td><td>Runtime camera permission with rationale</td></tr>
+          <tr><td><code>flutter_local_notifications</code></td><td>Goal-reached and break alerts, local only</td></tr>
+          <tr><td><code>shared_preferences</code></td><td>Settings</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout">
+      <div class="co-label">Deliberately excluded</div>
+      <p>
+        No Firebase, Crashlytics, Sentry, analytics, or ad SDK. Each one turns "No data collected" into a
+        list of declarations on the Data Safety form and drags a network dependency back in. If you want crash
+        reports later, that's a conscious trade we make in v2 — not something that sneaks in during v1.
+      </p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Architecture</div>
+      <h2>Four layers, and only one of them is platform-specific</h2>
+    </div>
+
+    <div class="spec">
+<pre>UI  <span class="cm">(Flutter widgets, Riverpod providers)</span>
+     ↑  session state, live focus clock
+<span class="hl">Focus engine</span>  <span class="cm">(pure Dart, no plugins)  ← the part worth unit-testing</span>
+     ↑  AttentionSample stream
+Vision pipeline  <span class="cm">(camera → ML Kit → AttentionSample)</span>
+     ↓
+Storage  <span class="cm">(Drift / SQLite, local only)</span></pre>
+    </div>
+
+    <p>
+      The focus engine consumes a stream of <code>AttentionSample</code> and emits state transitions and
+      segments. Because it's pure Dart with an injected clock, you can unit-test <em>"a blink shouldn't break a
+      streak"</em> and <em>"17 seconds away with a 15s grace should close the segment"</em> without ever opening
+      a camera. Porting to iOS later means rewriting the vision pipeline and nothing else.
+    </p>
+
+    <h3>Vision pipeline</h3>
+    <ul>
+      <li>Front camera at <code>ResolutionPreset.low</code> (~480p). Higher resolution buys nothing for face detection and costs battery.</li>
+      <li><strong>Throttle to one analyzed frame per ~700ms</strong> and drop the rest. Running detection at 30fps is the number one way to cook the phone.</li>
+      <li>Convert <code>CameraImage</code> (YUV_420_888) → <code>InputImage</code> with rotation derived from sensor and device orientation. This is the fiddliest code in the app and it breaks differently across manufacturers — it gets a dedicated spike in Phase 1.</li>
+      <li><code>performanceMode: fast</code>, classification on (that's what gives eye-open probability), tracking on, landmarks and contours off — those are pure cost here.</li>
+      <li>Frames are never written to disk, never encoded, never leave the isolate.</li>
+    </ul>
+
+    <h3>What actually counts as "focused"</h3>
+    <p>
+      "A face is visible" is a weak proxy — you can be facing the camera while reading your phone. The rule:
+    </p>
+
+    <div class="spec">
+<pre><span class="hl">attentive</span> =
+     face != null
+  && face.trackingId == primaryFace      <span class="cm">// locked to largest face at session start</span>
+  && |headEulerAngleY| ≤ 30°             <span class="cm">// yaw — not turned away</span>
+  && |headEulerAngleX| ≤ 25°             <span class="cm">// pitch — not looking down at your lap</span>
+  && avg(leftEyeOpenProb, rightEyeOpenProb) ≥ 0.35</pre>
+    </div>
+
+    <p>
+      Head pose is the honest limit of what ML Kit gives you: it tells you where your head points, not where
+      your eyes point. That's enough to catch <em>walked away</em>, <em>turned to talk to someone</em>, and
+      <em>head down on the phone</em>. It will not catch <em>staring at the screen thinking about lunch</em>.
+      The onboarding should say so plainly rather than overclaim — that's also the difference between a
+      4-star review and a one-star "it's inaccurate".
+    </p>
+    <p>
+      Locking to a <code>trackingId</code> matters too: someone walking behind you shouldn't keep your timer
+      running after you've left the desk.
+    </p>
+
+    <h3>The state machine — hysteresis is the whole trick</h3>
+    <div class="tw">
+      <table>
+        <thead><tr><th>From</th><th>Event</th><th>To</th><th>Effect</th></tr></thead>
+        <tbody>
+          <tr><td class="num">IDLE</td><td>user starts session</td><td class="num">ARMING</td><td>show framing guide, wait for a face</td></tr>
+          <tr><td class="num">ARMING</td><td>3 consecutive attentive samples (~2.1s)</td><td class="num">FOCUSED</td><td>open a segment, lock <code>primaryFace</code></td></tr>
+          <tr><td class="num">FOCUSED</td><td>eyes closed only, under 1.5s</td><td class="num">FOCUSED</td><td>ignored — that's a blink</td></tr>
+          <tr><td class="num">FOCUSED</td><td>not attentive</td><td class="num">DRIFTING</td><td>pause the clock, keep the segment open</td></tr>
+          <tr><td class="num">DRIFTING</td><td>attentive again within grace (15s default)</td><td class="num">FOCUSED</td><td>segment continues, streak intact</td></tr>
+          <tr><td class="num">DRIFTING</td><td>grace expires</td><td class="num">PAUSED</td><td>close segment, log a distraction event</td></tr>
+          <tr><td class="num">PAUSED</td><td>attentive again</td><td class="num">FOCUSED</td><td>open a new segment</td></tr>
+          <tr><td class="num">PAUSED</td><td>3 minutes elapsed</td><td class="num">ENDED</td><td>auto-end, save session</td></tr>
+          <tr><td class="num">FOCUSED / DRIFTING / PAUSED</td><td>app loses foreground</td><td class="num">OFF_APP</td><td>release camera, close segment, fire nudge, open usage window</td></tr>
+          <tr><td class="num">OFF_APP</td><td>app regains foreground</td><td class="num">ARMING</td><td>attribute the gap to packages, show "back on track"</td></tr>
+          <tr><td class="num">OFF_APP</td><td>8 minutes elapsed</td><td class="num">ENDED</td><td>auto-end; check-in fires on return</td></tr>
+          <tr><td class="num">any</td><td>goal remaining hits 5 min</td><td class="num">—</td><td>chime + slim banner, no state change</td></tr>
+          <tr><td class="num">any</td><td>goal remaining hits 0</td><td class="num">CHECKPOINT</td><td>close segment, stop the camera, ask "did you finish it?"</td></tr>
+          <tr><td class="num">CHECKPOINT</td><td>"yes"</td><td class="num">ENDED</td><td>goal → <code>done</code>, celebration, next goal teed up</td></tr>
+          <tr><td class="num">CHECKPOINT</td><td>"add time"</td><td class="num">ARMING</td><td>bump <code>target_ms</code>, log <code>time_added</code>, resume</td></tr>
+          <tr><td class="num">CHECKPOINT</td><td>"move to tomorrow"</td><td class="num">ENDED</td><td>goal → <code>moved</code>, <code>carried_count++</code></td></tr>
+          <tr><td class="num">any</td><td>user taps stop</td><td class="num">ENDED</td><td>close open segment, save</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>
+      Grace period is user-configurable from 5 to 60 seconds. The default matters: too short and every glance
+      at your notes ends a streak, too long and the number is a lie.
+    </p>
+    <p>
+      Note that the goal clock is a <strong>wall-clock deadline, not a focus counter</strong> — it keeps
+      running through DRIFTING, PAUSED and OFF_APP. Only <code>focus_segments</code> pause.
+    </p>
+
+    <h3>Data model</h3>
+    <div class="spec">
+<pre><span class="hl">goals</span>(id, title, notes, target_ms, planned_for_day, order_index,
+      status, carried_count, created_at, completed_at)
+      <span class="cm">status: pending | active | done | moved | parked</span>
+<span class="hl">goal_steps</span>(id, goal_id, title, est_ms, order_index, done_at)
+goal_events(id, goal_id, step_id, at, kind, delta_ms)
+      <span class="cm">kind: created | started | time_added | step_ticked | step_unticked</span>
+      <span class="cm">    | checked_in_done | checked_in_not_done | moved | parked</span>
+sessions(id, goal_id, started_at, ended_at, end_reason)
+<span class="hl">focus_segments</span>(id, session_id, started_at, ended_at)      <span class="cm">← source of truth</span>
+distraction_events(id, session_id, at, duration_ms, kind)
+app_usage_events(id, session_id, package, app_label, started_at, ended_at, ms)
+daily_rollups(day, total_focus_ms, off_app_ms, session_count,
+              goals_planned, goals_done, longest_streak_ms)
+settings(key, value)</pre>
+    </div>
+    <p>
+      Focus time is <strong>derived by summing segments</strong>, never stored as a running counter. A goal's
+      spent time is the sum of focus segments across every session whose <code>goal_id</code> matches — nothing
+      double-counted, no counter to corrupt. If the app is killed mid-session, the last open segment closes at
+      its last-known timestamp on next launch.
+    </p>
+    <p>
+      <code>goals.target_ms</code> is the <em>current</em> budget: every "add time" bumps it and leaves a trail
+      in <code>goal_events</code>, which is exactly what powers the estimate suggestions. Rollups are a read
+      cache for charts, rebuildable at any time. Nothing in this schema is an image, a face embedding, or an
+      identifier.
+    </p>
+    <p>
+      <code>goal_steps.done_at</code> is a nullable timestamp rather than a boolean, so ticking a step records
+      <em>when</em> — which is what lets the app say "your longest step took 22m against a 25m guess" and, over
+      time, learn which kinds of step you routinely underestimate. Unticking clears it and writes a
+      <code>step_unticked</code> event; the history stays intact.
+    </p>
+  </section>
+
+  <!-- 5 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Scope</div>
+      <h2>Eight features in, six deliberately out</h2>
+    </div>
+
+    <div class="scope">
+      <div class="scope-col in">
+        <div class="eyebrow">Ships in v1</div>
+        <ol>
+          <li>Onboarding → camera disclosure → camera permission</li>
+          <li>Goal queue: today's tasks with time budgets, reorder, carry-over badges</li>
+          <li>Goal composer: task name, budget, <strong>step checklist</strong>, notes, over-commitment warning</li>
+          <li>Pick a goal + framing helper — "move back a little", "face the camera"</li>
+          <li>Session screen: countdown against the selected goal, present / away / off-app state, checklist strip</li>
+          <li>Checklist screen: tick steps, % complete, <strong>live pace forecast</strong></li>
+          <li>All-steps-done-early prompt: finish now, or keep polishing</li>
+          <li>Privacy mode — an abstract presence indicator instead of the camera preview</li>
+          <li>T−5 warning: one chime, a slim banner, no takeover</li>
+          <li>Time's-up check-in: "did you finish it?" with the checklist result and honest stats</li>
+          <li>Celebration path: time banked, under/over budget, streak, next goal teed up</li>
+          <li>Not-finished path: add time / move to tomorrow / park it, showing which steps remain</li>
+          <li>Distraction alerts naming the goal and what it's costing</li>
+          <li>Off-app tracking and the "back on track" sheet naming where you went</li>
+          <li>Session summary: focus time, focus %, drifts, longest streak, off-app breakdown</li>
+          <li>Today screen: goals done, planned-vs-focused ring, streak, week chart</li>
+          <li>App report — which apps cost you the most focus time, tied to which goals</li>
+          <li>Usage-access opt-in: second disclosure screen and deep link to system settings</li>
+          <li>Settings: check-ins, alert tiers, grace period, screen dimming, delete all data</li>
+        </ol>
+      </div>
+      <div class="scope-col out">
+        <div class="eyebrow">Explicitly not in v1</div>
+        <ul>
+          <li>Background / minimized tracking — the foreground-service path, v2 at the earliest</li>
+          <li>Cloud sync, accounts, leaderboards</li>
+          <li>Face <em>recognition</em> of any kind — see the compliance section</li>
+          <li>Pomodoro and break scheduling — v1.1, cheap to add later</li>
+          <li>iOS — v2; the architecture keeps it cheap</li>
+          <li>Ads or in-app purchases</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Play Store compliance</div>
+      <h2>Every row here has to exist before you can submit</h2>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Requirement</th><th>What we do about it</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">Target API level</td><td>Target Android 16 (API 36). From 31 Aug 2026, new apps and updates must target API 36 or higher.</td></tr>
+          <tr><td class="cell-em">Privacy policy</td><td>Required because we request CAMERA — on-device-only processing does <em>not</em> exempt you. Public stable URL, linked in the Console <em>and</em> in-app. Must state: on-device processing, no image storage, no transmission, no biometric identifiers, and how to delete data.</td></tr>
+          <tr><td class="cell-em">Prominent disclosure &amp; consent</td><td>A dedicated in-app screen shown <em>before</em> the runtime permission dialog, reachable in normal use without digging through menus. Names the data (camera), the use (detecting presence, on-device only), and requires an affirmative tap. Back or tap-away must not count as consent. <strong>This is one of the most common rejection causes.</strong></td></tr>
+          <tr><td class="cell-em">Runtime permission</td><td>CAMERA requested at the point of need — when starting the first session, never at launch. History and settings stay usable if it's denied.</td></tr>
+          <tr><td class="cell-em">Usage access<br><span style="opacity:.7;font-weight:400"><code>PACKAGE_USAGE_STATS</code></span></td><td>A <em>special</em> app access, not a runtime permission — Android provides no dialog for it. We show our own disclosure screen, then deep-link to <code>ACTION_USAGE_ACCESS_SETTINGS</code> where the user toggles it themselves. <strong>The app must work fully without it</strong>, degrading to "you were away" with no app names. Needs its own prominent-disclosure screen, separate from the camera one.</td></tr>
+          <tr><td class="cell-em">Package visibility</td><td>App labels resolved via a <code>&lt;queries&gt;</code> block matching <code>MAIN</code> + <code>LAUNCHER</code> — deliberately <em>not</em> <code>QUERY_ALL_PACKAGES</code>, which carries a declaration form and a narrow approved-use list.</td></tr>
+          <tr><td class="cell-em">Notifications</td><td><code>POST_NOTIFICATIONS</code> requested when the user enables distraction alerts, not at launch. Ordinary runtime permission, no declaration form.</td></tr>
+          <tr><td class="cell-em">Exact alarms</td><td><strong>Not used.</strong> Play permits <code>SCHEDULE_EXACT_ALARM</code> only for alarm-clock and calendar apps and rejects other justifications. Nudges use inexact scheduling, which needs no permission and still fires promptly — whenever we need to nudge you, the screen is on and the device is awake.</td></tr>
+          <tr><td class="cell-em">Data Safety form</td><td>Declare "No data collected / No data shared". Google defines <em>collected</em> as transmitted off the device — frames are ephemeral, app-usage records stay in local SQLite, no analytics SDK, no network access. Adding usage tracking doesn't change this answer, which is exactly why the no-internet decision was worth making.</td></tr>
+          <tr><td class="cell-em">No network</td><td>Release manifest explicitly removes INTERNET via <code>tools:node="remove"</code>. The app becomes structurally incapable of exfiltrating anything.</td></tr>
+          <tr><td class="cell-em">Foreground service</td><td>Not used in v1 — so no <code>FOREGROUND_SERVICE_CAMERA</code>, no FGS type declaration, no demo video for review. This is the main reason v1 skips background tracking.</td></tr>
+          <tr><td class="cell-em">Biometric data</td><td>ML Kit face <em>detection</em> returns a bounding box, head angles, and eye-open probability. It computes no faceprint or embedding, so no biometric identifier is created. <strong>Never add face recognition</strong> without legal review — that pulls in Illinois BIPA, Texas CUBI, GDPR Art. 9, and Play's own biometric rules.</td></tr>
+          <tr><td class="cell-em">Permissions declaration form</td><td>Not triggered — no restricted permissions. No location, SMS, call log, all-files access, accessibility, or QUERY_ALL_PACKAGES.</td></tr>
+          <tr><td class="cell-em">Target audience</td><td>Declare 13+ or 18+. Do not opt into the Families program — camera apps aimed at children carry much heavier obligations.</td></tr>
+          <tr><td class="cell-em">Health claims</td><td>Market it as a productivity tool. No "treats ADHD", no "clinically proven", no medical claims in the listing or the app.</td></tr>
+          <tr><td class="cell-em">Account deletion</td><td>Not applicable — there are no accounts. But ship an in-app "Delete all data" that genuinely wipes the database; reviewers check claims against behavior.</td></tr>
+          <tr><td class="cell-em">Ads / Advertising ID</td><td>No ad SDK in v1, so no AD_ID permission and nothing to declare.</td></tr>
+          <tr><td class="cell-em">Closed testing gate</td><td>Personal account registered after Nov 2023: 12 opted-in testers across 14 continuous days before you may apply for production.</td></tr>
+          <tr><td class="cell-em">Content rating</td><td>Complete the IARC questionnaire. A camera timer with no user-generated content, ads, or purchases rates Everyone.</td></tr>
+          <tr><td class="cell-em">Store listing honesty</td><td>Screenshots must show the real app. Don't mock up a face-mesh overlay you didn't build — misrepresentation is a policy violation.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Four design choices made purely to shrink review risk</h3>
+    <div class="wins">
+      <div class="win"><b>No internet permission</b>The strongest possible answer on the Data Safety form — the app physically cannot send data.</div>
+      <div class="win"><b>No foreground service</b>Skips the FGS declaration and demo-video review process entirely.</div>
+      <div class="win"><b>No analytics or crash SDK</b>Keeps "no data collected" literally true, with nothing to re-declare later.</div>
+      <div class="win"><b>Preview visible by default</b>Combined with Android 12+'s own green camera indicator, transparency a reviewer can see at a glance.</div>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Build phases</div>
+      <h2>The risky part comes first, on purpose</h2>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th class="w-narrow">#</th><th>Phase</th><th>Work</th><th class="w-narrow">Est.</th></tr></thead>
+        <tbody>
+          <tr><td class="num">0</td><td class="cell-em">Setup</td><td>Flutter project, repo, package ID, device provisioning, release signing keystore — <strong>back the keystore up</strong>; losing it means you can never update the app.</td><td class="num">1 day</td></tr>
+          <tr><td class="num">1</td><td class="cell-em">Vision spike</td><td>Camera stream → ML Kit → face on screen. Solve YUV conversion and rotation on two or three devices. Prove frame rate and battery. <strong>Highest-risk phase — do it before anything else.</strong></td><td class="num">3 days</td></tr>
+          <tr><td class="num">2</td><td class="cell-em">Focus engine</td><td>Pure-Dart state machine plus unit tests with a fake clock, including the off-app transitions. Tune the thresholds against your own recorded sessions.</td><td class="num">2 days</td></tr>
+          <tr><td class="num">2b</td><td class="cell-em">Usage-stats channel</td><td>Kotlin <code>MethodChannel</code> over <code>UsageStatsManager.queryEvents</code>, gap attribution, package-label resolution, graceful degradation when access isn't granted.</td><td class="num">2 days</td></tr>
+          <tr><td class="num">3</td><td class="cell-em">Persistence</td><td>Drift schema, segment writing, crash recovery, rollups, goal queue, carry-over job, streak queries, estimate suggestions from <code>goal_events</code>.</td><td class="num">3 days</td></tr>
+          <tr><td class="num">3b</td><td class="cell-em">Alerts and sound</td><td>Notification channels, the three nudge tiers, inexact scheduling, cancel-on-resume, the ten alert tones and the Settings preview list.</td><td class="num">2 days</td></tr>
+          <tr><td class="num">4</td><td class="cell-em">UI</td><td>Roughly twenty-one screens: goal queue, composer with step editor, framing, session countdown, checklist and pace forecast, done-early prompt, T−5 banner, check-in, celebration, not-finished branch, charts, app report.</td><td class="num">9 days</td></tr>
+          <tr><td class="num">5</td><td class="cell-em">Compliance layer</td><td>Two disclosure screens (camera and usage access), permission flows, delete-all-data, privacy policy written and hosted, manifest hardening.</td><td class="num">3 days</td></tr>
+          <tr><td class="num">6</td><td class="cell-em">Hardening</td><td>Low light, multiple devices, thermal and battery measurement, no-face-for-an-hour edge cases, orientation changes, phone-call interruptions.</td><td class="num">3 days</td></tr>
+          <tr><td class="num">7</td><td class="cell-em">Store prep</td><td>Icon, feature graphic, screenshots, descriptions, Data Safety, content rating, internal test track.</td><td class="num">2 days</td></tr>
+          <tr><td class="num">8</td><td class="cell-em">Closed testing</td><td>12 testers across 14 days; fix what they report.</td><td class="num">14 days<br><span style="opacity:.7">calendar</span></td></tr>
+          <tr><td class="num">9</td><td class="cell-em">Production</td><td>Apply for production access, staged rollout 20% → 100%.</td><td class="num">2 days</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="total-line">
+      <span class="figure">≈30 working days</span>
+      <span class="note">of build, plus <strong>14 calendar days</strong> locked up in the testing gate — realistically 9–10 weeks part-time. Off-app tracking, alerts, goals and checklists added about ten days over the original camera-only plan. The pace forecast itself is nearly free: four lines of arithmetic over data the checklist already holds.</span>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Risks</div>
+      <h2>What is most likely to go wrong</h2>
+    </div>
+
+    <div class="tw">
+      <table>
+        <thead><tr><th>Risk</th><th class="w-narrow">Odds</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr><td class="cell-em">YUV conversion and rotation break on some manufacturers' phones</td><td><span class="risk-hi">High</span></td><td>Phase 1 spike across three devices before committing to anything else</td></tr>
+          <tr><td class="cell-em">Battery drain makes the app unpleasant to use</td><td><span class="risk-hi">High</span></td><td>One frame per 700ms, 480p, screen dimming, measure with Battery Historian, back off when the device runs hot</td></tr>
+          <tr><td class="cell-em">Few users grant usage access — it's buried three levels deep in system Settings</td><td><span class="risk-hi">High</span></td><td>Keep it genuinely optional; ask only after they've finished a session and felt the gap, then show exactly what they'd gain</td></tr>
+          <tr><td class="cell-em">Rejected for prominent disclosure</td><td><span class="risk-md">Medium</span></td><td>Build both screens exactly to the policy shape: before the permission request, affirmative tap, no dark patterns</td></tr>
+          <tr><td class="cell-em">Play treats the broad <code>&lt;queries&gt;</code> block as <code>QUERY_ALL_PACKAGES</code></td><td><span class="risk-md">Medium</span></td><td>Keep per-app naming behind a config flag so it drops out without a rewrite; aggregate off-app time still works</td></tr>
+          <tr><td class="cell-em">Nudges feel naggy, users kill notifications entirely</td><td><span class="risk-md">Medium</span></td><td>Every tier a separate toggle, the 3-minute sound tier off by default, nothing ever fires outside a running session</td></tr>
+          <tr><td class="cell-em">The check-in interrupts real flow at exactly the wrong moment</td><td><span class="risk-md">Medium</span></td><td>T−5 warning so it's never a surprise; the check-in is a screen you can leave, not a modal you must answer; the whole feature is one toggle from off</td></tr>
+          <tr><td class="cell-em">"The goal clock didn't pause when I was distracted" reads as a bug</td><td><span class="risk-md">Medium</span></td><td>Say it in the UI at three points — framing screen, drift note, back-on-track sheet. If testers still hate it, it becomes a setting, not a rewrite</td></tr>
+          <tr><td class="cell-em">Users set unrealistic budgets, miss everything, quit</td><td><span class="risk-md">Medium</span></td><td>Over-commitment warning built from their own last-month ceiling; estimate suggestions after repeated overruns; "not yet" copy that never reads as failure</td></tr>
+          <tr><td class="cell-em">The forecast is confidently wrong on lumpy work — four trivial steps then one huge one</td><td><span class="risk-md">Medium</span></td><td>"No signal yet" until at least one step is ticked; every verdict worded as <em>"at this pace"</em>, never as a prediction; both bars shown so the user can see the reasoning and overrule it</td></tr>
+          <tr><td class="cell-em">Nobody bothers writing checklists</td><td><span class="risk-md">Medium</span></td><td>Steps are optional everywhere — the goal works without them and simply says less. Sell them once, at the point they would have helped: the not-finished screen</td></tr>
+          <tr><td class="cell-em">Head pose isn't real attention; users call it inaccurate</td><td><span class="risk-md">Medium</span></td><td>Be honest in listing and onboarding about what it measures; ship the grace period as a visible, tunable setting</td></tr>
+          <tr><td class="cell-em">Low-light detection failure</td><td><span class="risk-md">Medium</span></td><td>Detect sustained low confidence and surface "can't see you clearly — more light?" instead of silently logging you as absent</td></tr>
+          <tr><td class="cell-em">Closed-testing gate stalls the launch</td><td><span class="risk-md">Medium</span></td><td>Register as an Organization if you have a registered business; otherwise line up 12 testers in week one</td></tr>
+          <tr><td class="cell-em">Wakelock plus camera throttles a hot device</td><td><span class="risk-lo">Low</span></td><td>Thermal listener, reduce sample rate, tell the user what's happening</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 9 -->
+  <section>
+    <div class="sec-head">
+      <div class="eyebrow">Open decisions</div>
+      <h2>Four answers needed before Phase 0</h2>
+    </div>
+    <ol>
+      <li><strong>App name and package ID</strong> — e.g. <code>com.yourdomain.focusgaze</code>. The package ID is permanent once published, so it's worth ten minutes of thought.</li>
+      <li><strong>Personal or Organization</strong> Play account — this single choice decides whether you face the 14-day testing gate.</li>
+      <li><strong>Free forever, or free now with a paid tier later?</strong> Doesn't change v1's code, but it changes the listing and whether we scaffold billing.</li>
+      <li><strong>Camera preview visible by default, or the abstract presence dot?</strong> My recommendation is the preview — it's more reassuring and it helps people frame themselves.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Policy claims above were checked against these sources in August 2026. Play policy shifts often — re-check the target API level and testing requirements at submission time.</p>
+    <ul>
+      <li><a href="https://support.google.com/googleplay/android-developer/answer/11926878">Target API level requirements for Google Play apps</a></li>
+      <li><a href="https://support.google.com/googleplay/android-developer/answer/14151465">App testing requirements for new personal developer accounts</a></li>
+      <li><a href="https://developer.android.com/about/versions/14/changes/fgs-types-required">Foreground service types are required (Android 14)</a></li>
+      <li><a href="https://support.google.com/googleplay/android-developer/answer/13392821">Understanding foreground service and full-screen intent requirements</a></li>
+      <li><a href="https://support.google.com/googleplay/android-developer/answer/11150561">Best practices for prominent disclosure and consent</a></li>
+      <li><a href="https://support.google.com/googleplay/android-developer/answer/16558241">Permissions and APIs that access sensitive information</a></li>
+    </ul>
+  </footer>
+
+</div>

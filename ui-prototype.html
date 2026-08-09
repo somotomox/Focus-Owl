@@ -1,0 +1,2570 @@
+<!-- Without this a phone lays the page out at about 980px and scales the whole
+     thing down, so every media query below sees a desktop and the page arrives
+     as a shrunken toy. No amount of responsive CSS survives its absence. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Focus Owl, UI Prototype</title>
+
+<style>
+  /* Utilities are declared before components; screen show/hide uses
+     `.viewport > .scr` so it out-ranks the `.stack` utility. */
+
+  :root {
+    --pg-bg:#F1F3F6; --pg-bg-2:#E6E9EF; --pg-surface:#FFF; --pg-ink:#14171D;
+    --pg-ink-2:#58616E; --pg-line:#DFE3E9; --pg-accent:#9C7434; --pg-chip:#FFF;
+    --pg-new:#1C6F55; --pg-new-bg:#DFF0E9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --pg-bg:#0A0C10; --pg-bg-2:#0E1116; --pg-surface:#14181F; --pg-ink:#E6EAF0;
+      --pg-ink-2:#93A0AF; --pg-line:#222833; --pg-accent:#D8B279; --pg-chip:#181D25;
+      --pg-new:#5FC9A0; --pg-new-bg:#10261F;
+    }
+  }
+  :root[data-theme="dark"] {
+    --pg-bg:#0A0C10; --pg-bg-2:#0E1116; --pg-surface:#14181F; --pg-ink:#E6EAF0;
+    --pg-ink-2:#93A0AF; --pg-line:#222833; --pg-accent:#D8B279; --pg-chip:#181D25;
+    --pg-new:#5FC9A0; --pg-new-bg:#10261F;
+  }
+
+  /* The device commits to one refined dark world. It sits on your desk for an
+     hour at a time, so it is built to be looked at, not to match your OS. */
+  .phone {
+    --bg:#08090C; --bg-2:#0C0E13; --surface:#12151B; --surface-2:#191D25;
+    --line:#232833; --line-soft:#1A1E26;
+    --txt:#ECEFF4; --txt-2:#98A3B2; --txt-3:#616C7B;
+    --gold:#E5BE84; --gold-deep:#C99F5F; --gold-soft:#F0D3A6;
+    --gold-wash:rgba(229,190,132,.10); --gold-line:rgba(229,190,132,.26);
+    --jade:#5FC9A0; --jade-wash:rgba(95,201,160,.10); --jade-line:rgba(95,201,160,.28);
+    --coral:#E5847B; --coral-wash:rgba(229,132,123,.11); --coral-line:rgba(229,132,123,.3);
+    --steel:#8AA6C8; --steel-wash:rgba(138,166,200,.11); --steel-line:rgba(138,166,200,.28);
+    --mono:"Cascadia Mono",ui-monospace,Consolas,monospace;
+    --disp:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  }
+
+  body {
+    background: radial-gradient(1100px 620px at 50% -10%, var(--pg-bg-2), transparent 70%), var(--pg-bg);
+    color: var(--pg-ink);
+    font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .stage { max-width:1200px; margin:0 auto; padding:clamp(1.5rem,4vw,3rem) clamp(1rem,3vw,2rem) 4rem;
+           display:flex; flex-direction:column; gap:1.6rem; }
+
+  /* utilities */
+  .stack { display:flex; flex-direction:column; }
+  .row { display:flex; align-items:center; }
+  .between { justify-content:space-between; }
+  .g-xs{gap:.4rem} .g-sm{gap:.7rem} .g-md{gap:1rem} .g-lg{gap:1.5rem}
+  .spacer { flex:1 1 auto; min-height:.6rem; }
+  .tnum { font-variant-numeric:tabular-nums; }
+  .ctr { text-align:center; align-items:center; }
+
+  /* icons */
+  .ico { display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .ico svg { width:1em; height:1em; display:block; }
+
+  /* page head */
+  .pg-head { display:flex; flex-direction:column; gap:.5rem; }
+  .pg-eyebrow { font-family:"Cascadia Mono",ui-monospace,Consolas,monospace; font-size:.68rem;
+                letter-spacing:.17em; text-transform:uppercase; color:var(--pg-accent); }
+  .pg-head h1 { margin:0; font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+                font-weight:700; font-size:clamp(1.6rem,4vw,2.15rem); letter-spacing:-.028em;
+                line-height:1.1; text-wrap:balance; }
+  .pg-head p { margin:0; color:var(--pg-ink-2); max-width:66ch; }
+
+  .chips { display:flex; flex-wrap:wrap; gap:.34rem; padding-bottom:1.2rem; border-bottom:1px solid var(--pg-line); }
+  .chip { font:inherit; font-size:.78rem; cursor:pointer; padding:.34rem .66rem; border-radius:999px;
+          border:1px solid var(--pg-line); background:var(--pg-chip); color:var(--pg-ink-2); white-space:nowrap;
+          transition:border-color .15s, color .15s, background .15s; }
+  .chip:hover { color:var(--pg-ink); border-color:var(--pg-ink-2); }
+  .chip[aria-selected="true"] { background:var(--pg-accent); border-color:var(--pg-accent); color:#15181D; font-weight:600; }
+  .chip .n { font-family:"Cascadia Mono",ui-monospace,Consolas,monospace; font-size:.72em; opacity:.6; margin-right:.3em; }
+  .chip.is-new::after { content:"NEW"; margin-left:.4em; font-size:.56em; letter-spacing:.09em; padding:.1em .28em;
+          border-radius:3px; background:var(--pg-new-bg); color:var(--pg-new); font-weight:700; vertical-align:1px; }
+  .chip[aria-selected="true"].is-new::after { background:rgba(0,0,0,.2); color:inherit; }
+  .chip:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--pg-accent); outline-offset:2px; }
+
+  .lab { display:grid; gap:clamp(1.25rem,4vw,2.6rem); grid-template-columns:minmax(0,1fr); align-items:start; }
+  @media (min-width:920px){ .lab{ grid-template-columns:auto minmax(290px,1fr);} }
+  .phone-col { display:flex; flex-direction:column; align-items:center; gap:.85rem; }
+
+  /* ===================== DEVICE ===================== */
+  .phone {
+    width:360px; height:768px; flex:none;
+    background:linear-gradient(180deg, var(--bg-2) 0%, var(--bg) 46%);
+    border:10px solid #040507; border-radius:44px;
+    box-shadow:0 40px 80px -28px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.07),
+               inset 0 1px 0 rgba(255,255,255,.05);
+    position:relative; overflow:hidden; color:var(--txt); font-size:15px;
+  }
+  /* Below 420px the mock-up stops being a picture of a phone and becomes the
+     viewport itself, so it takes whatever width is going rather than sticking
+     to a fixed 322px and pushing the page sideways on a 320px screen. The
+     screens inside are fluid, so they reflow rather than clip. */
+  @media (max-width:420px){
+    .phone { width:min(322px, calc(100vw - 2.1rem)); height:min(700px, 78vh); border-width:8px; border-radius:34px; }
+  }
+
+  .statusbar { height:32px; display:flex; align-items:center; justify-content:space-between; padding:0 1.25rem;
+               font-family:var(--mono); font-size:.65rem; color:var(--txt-2); position:relative; z-index:5;
+               letter-spacing:.02em; }
+  .statusbar .right { display:flex; align-items:center; gap:.5rem; }
+  .cam-dot { width:7px; height:7px; border-radius:50%; background:var(--jade);
+             box-shadow:0 0 8px var(--jade); opacity:0; transition:opacity .3s; }
+  .phone[data-cam="on"] .cam-dot { opacity:1; }
+
+  .viewport { position:absolute; inset:32px 0 0; }
+  .viewport > .scr { position:absolute; inset:0; display:none; flex-direction:column;
+                     padding:1.2rem 1.25rem 1.35rem; overflow-y:auto; overflow-x:hidden; }
+  .viewport > .scr.active { display:flex; }
+  .scr::-webkit-scrollbar { width:0; }
+
+  .phone h2 { margin:0; font-family:var(--disp); font-weight:680; font-size:1.4rem; line-height:1.18;
+              letter-spacing:-.026em; text-wrap:balance; }
+  .phone p { margin:0; color:var(--txt-2); font-size:.855rem; line-height:1.58; }
+  .lbl { font-family:var(--mono); font-size:.615rem; letter-spacing:.16em; text-transform:uppercase; color:var(--txt-3); }
+  .fineprint { font-size:.735rem; color:var(--txt-3); line-height:1.55; }
+
+  /* buttons */
+  .btn { font:inherit; font-size:.915rem; font-weight:620; cursor:pointer; padding:.8rem 1rem;
+         border-radius:14px; border:1px solid transparent; display:flex; align-items:center;
+         justify-content:center; gap:.5rem; width:100%; letter-spacing:-.005em;
+         transition:filter .15s, background .15s, border-color .15s; }
+  .btn .ico { font-size:1.05em; }
+  .btn:hover { filter:brightness(1.07); }
+  .btn-primary { background:linear-gradient(180deg,#F2D2A2,#DCB176); color:#1A1408;
+                 box-shadow:0 1px 0 rgba(255,255,255,.28) inset, 0 6px 18px -8px rgba(229,190,132,.55); }
+  .btn-ok { background:linear-gradient(180deg,#7BD9B4,#4FBE93); color:#04150E;
+            box-shadow:0 1px 0 rgba(255,255,255,.28) inset, 0 6px 18px -8px rgba(95,201,160,.55); }
+  .btn-ghost { background:transparent; border-color:var(--line); color:var(--txt-2); }
+  .btn-ghost:hover { border-color:var(--txt-3); color:var(--txt); }
+  .btn-quiet { background:var(--surface-2); color:var(--txt); border-color:var(--line); }
+  .btn-danger { background:transparent; border-color:var(--coral-line); color:var(--coral); }
+  .btn-link { background:none; border:none; color:var(--txt-3); font-size:.815rem; font-weight:500;
+              cursor:pointer; padding:.35rem; width:100%; text-decoration:underline; text-underline-offset:3px; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; filter:none; }
+
+  /* cards */
+  .card-d { border:1px solid var(--line); border-radius:16px; background:var(--surface);
+            padding:.9rem 1rem; display:flex; flex-direction:column; gap:.6rem;
+            box-shadow:0 1px 0 rgba(255,255,255,.03) inset; }
+  .disc-row { display:flex; gap:.65rem; align-items:flex-start; font-size:.835rem; line-height:1.5; }
+  .disc-row .k { flex:none; margin-top:.18rem; font-size:.82rem; color:var(--txt-3); }
+  .disc-row.yes .k { color:var(--jade); } .disc-row.no .k { color:var(--coral); }
+  .disc-row span.tx { color:var(--txt-2); }
+  .disc-row.yes span.tx, .disc-row.no span.tx { color:var(--txt); }
+
+  /* app mark */
+  .brandmark { width:150px; color:var(--gold); margin:0 auto .1rem; }
+  .brandmark svg { width:100%; height:auto; display:block;
+                   filter:drop-shadow(0 6px 18px rgba(229,190,132,.22)); }
+  .wordmark { font-family:var(--disp); font-weight:800; font-size:1.62rem; letter-spacing:.13em;
+              text-align:center; color:var(--txt); }
+
+  /* App icon, as it would sit on a home screen.
+     Colours are literal here on purpose: this block renders outside .phone,
+     so the --gold token is out of scope and would silently fall back to
+     near-black ink on a near-black tile. */
+  .appicon { border-radius:24%; background:linear-gradient(160deg,#3B2D18 0%,#221A0E 55%,#120E07 100%);
+             border:1px solid rgba(229,190,132,.28); display:grid; place-items:center; flex:none;
+             box-shadow:0 8px 20px -8px rgba(0,0,0,.55); }
+  .appicon svg { width:78%; height:auto; color:#EDC894; }
+  .icon-row { display:flex; align-items:flex-end; gap:1rem; }
+  .icon-row figure { margin:0; display:flex; flex-direction:column; align-items:center; gap:.4rem; }
+  .icon-row figcaption { font-family:"Cascadia Mono",ui-monospace,Consolas,monospace;
+                         font-size:.6rem; color:var(--pg-ink-2); letter-spacing:.06em; }
+
+  .promise { display:flex; gap:.8rem; align-items:flex-start; }
+  .promise .pi { width:32px; height:32px; flex:none; border-radius:10px; background:var(--gold-wash);
+                 border:1px solid var(--gold-line); color:var(--gold); display:grid; place-items:center;
+                 font-size:.88rem; }
+  .promise b { display:block; font-weight:640; font-size:.9rem; letter-spacing:-.008em; }
+  .promise span.tx { font-size:.805rem; color:var(--txt-2); line-height:1.5; }
+
+  /* system sheets */
+  .sheet-dim { position:absolute; inset:0; background:rgba(3,4,6,.76); z-index:2; backdrop-filter:blur(2px); }
+  .sys-sheet { position:absolute; left:14px; right:14px; bottom:16px; z-index:3; background:#1D222A;
+               border-radius:26px; padding:1.4rem 1.2rem .9rem; display:flex; flex-direction:column;
+               align-items:center; gap:.3rem; box-shadow:0 -12px 44px rgba(0,0,0,.55); }
+  .sys-sheet .glyph { width:44px; height:44px; border-radius:50%; background:#2A313B; display:grid;
+                      place-items:center; margin-bottom:.35rem; color:#C6D2E0; font-size:1.15rem; }
+  .sys-sheet .q { font-size:.94rem; font-weight:620; text-align:center; line-height:1.4; }
+  .sys-sheet .sub { font-size:.75rem; color:var(--txt-2); text-align:center; margin-bottom:.45rem; }
+  .sys-opt { font:inherit; font-size:.885rem; cursor:pointer; width:100%; padding:.64rem; border:none;
+             border-radius:999px; background:transparent; color:#9FC6F0; font-weight:620; }
+  .sys-opt:hover { background:rgba(159,198,240,.1); }
+  .sys-opt.muted { color:var(--txt-2); }
+
+  .sys-settings { position:absolute; inset:0; z-index:3; background:#101419; display:flex; flex-direction:column; }
+  .sys-bar { padding:1.05rem 1.15rem; border-bottom:1px solid #1F2630; font-size:.94rem; font-weight:620; }
+  .sys-bar small { display:block; font-size:.68rem; color:var(--txt-3); font-weight:400; margin-top:.15rem; }
+  .sys-item { display:flex; align-items:center; gap:.85rem; padding:.85rem 1.15rem; border-bottom:1px solid #181E26; }
+  .sys-item .t { flex:1; font-size:.87rem; }
+  .sys-item.hi { background:var(--gold-wash); box-shadow:inset 3px 0 0 var(--gold); }
+
+  /* camera preview */
+  .preview { position:relative; border-radius:18px; overflow:hidden;
+             background:radial-gradient(120% 90% at 50% 20%, #28323E 0%, #141A22 55%, #0A0D12 100%);
+             border:1px solid var(--line); display:grid; place-items:center; }
+  .preview svg.silo { width:60%; height:60%; opacity:.45; color:var(--steel); }
+  .guide { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; }
+  .guide .oval { width:50%; aspect-ratio:3/4; border-radius:50%; border:2px dashed var(--txt-3); transition:border-color .35s; }
+  .phone[data-face="ok"] .guide .oval { border-color:var(--jade); border-style:solid; }
+  .framing-msg { display:flex; align-items:center; gap:.55rem; font-size:.85rem; font-weight:620; color:var(--txt-2); }
+  .framing-msg .pip { width:8px; height:8px; border-radius:50%; background:var(--txt-3); }
+  .phone[data-face="ok"] .framing-msg { color:var(--jade); }
+  .phone[data-face="ok"] .framing-msg .pip { background:var(--jade); box-shadow:0 0 9px var(--jade); }
+
+  /* goal queue */
+  .goal-item { display:flex; gap:.75rem; align-items:flex-start; padding:.75rem .85rem; border-radius:15px;
+               border:1px solid var(--line); background:var(--surface); }
+  .goal-item.active { border-color:var(--gold-line); background:linear-gradient(180deg,var(--gold-wash),transparent 60%),var(--surface); }
+  .goal-item.done { opacity:.5; }
+  .goal-item .tick { width:20px; height:20px; border-radius:50%; border:1.5px solid var(--txt-3); flex:none;
+                     margin-top:.14rem; display:grid; place-items:center; font-size:.62rem; color:transparent; }
+  .goal-item.done .tick { border-color:var(--jade); background:var(--jade); color:#04150E; }
+  .goal-item.active .tick { border-color:var(--gold); }
+  .goal-item .body { flex:1; min-width:0; display:flex; flex-direction:column; gap:.34rem; }
+  .goal-item .ttl { font-size:.895rem; font-weight:600; line-height:1.35; letter-spacing:-.008em; }
+  .goal-item.done .ttl { text-decoration:line-through; }
+  .goal-item .meta { display:flex; gap:.45rem; align-items:center; font-family:var(--mono);
+                     font-size:.645rem; color:var(--txt-3); letter-spacing:.04em; }
+  .goal-item .meta .carried { color:var(--coral); }
+  .goal-item .pbar { height:4px; border-radius:2px; background:var(--surface-2); overflow:hidden; }
+  .goal-item .pbar i { display:block; height:100%; background:linear-gradient(90deg,var(--gold-deep),var(--gold)); border-radius:2px; }
+  .goal-item.done .pbar i { background:var(--jade); }
+  .goal-item .time { font-family:var(--mono); font-size:.72rem; color:var(--txt-2); flex:none; text-align:right; }
+  .goal-item { cursor:pointer; transition:border-color .15s, background .15s; }
+  .goal-item:hover { border-color:var(--txt-3); }
+  .goal-item.active:hover { border-color:var(--gold); }
+  .goal-item .tick { cursor:pointer; background:none; padding:0; }
+  .goal-item .tick:hover { border-color:var(--jade); }
+  .goal-item .edit { border:none; background:none; color:var(--txt-3); cursor:pointer; font-size:.72rem;
+                     padding:.15rem; display:grid; place-items:center; }
+  .goal-item .edit:hover { color:var(--gold); }
+  .goal-item .rt { display:flex; flex-direction:column; align-items:flex-end; gap:.25rem; flex:none; }
+
+  .planned { display:flex; justify-content:space-between; align-items:baseline; padding:.75rem .9rem;
+             border-radius:14px; background:linear-gradient(180deg,var(--gold-wash),transparent);
+             border:1px solid var(--gold-line); }
+  .planned .l { font-family:var(--mono); font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); }
+  .planned .v { font-family:var(--disp); font-size:1.18rem; font-weight:620; font-variant-numeric:tabular-nums; color:var(--gold-soft); }
+
+  /* composer */
+  .field { border:1px solid var(--line); border-radius:14px; background:var(--surface); padding:.75rem .9rem;
+           transition:border-color .15s; }
+  .field:focus-within { border-color:var(--gold-line); }
+  .field .cap { font-family:var(--mono); font-size:.6rem; letter-spacing:.15em; text-transform:uppercase; color:var(--txt-3); }
+  .tin { font:inherit; font-size:.94rem; color:var(--txt); background:transparent; border:none; outline:none;
+         width:100%; padding:.24rem 0 0; }
+  .tin::placeholder { color:var(--txt-3); }
+  textarea.tin { resize:none; min-height:2.7em; line-height:1.5; font-size:.87rem; }
+  .addrow { display:flex; align-items:center; gap:.5rem; }
+  .addbtn { font:inherit; font-size:.79rem; font-weight:660; cursor:pointer; flex:none; padding:.34rem .72rem;
+            border-radius:9px; border:1px solid var(--gold-line); background:var(--gold-wash); color:var(--gold); }
+  .addbtn:disabled { opacity:.32; cursor:not-allowed; }
+
+  .cmp-row { display:flex; align-items:center; gap:.55rem; padding:.45rem 0; border-bottom:1px solid var(--line-soft); }
+  .cmp-row:last-child { border-bottom:none; }
+  .cmp-row .tin { font-size:.865rem; padding:.15rem 0; }
+  .cmp-row .tin:focus { color:var(--gold-soft); }
+  .stepper { display:flex; align-items:center; flex:none; border:1px solid var(--line); border-radius:9px;
+             background:var(--surface-2); overflow:hidden; }
+  .sbtn { font:inherit; font-size:.78rem; cursor:pointer; width:24px; height:27px; border:none;
+          background:transparent; color:var(--txt-2); display:grid; place-items:center; }
+  .sbtn:hover { color:var(--gold); background:rgba(255,255,255,.03); }
+  .sbtn:disabled { opacity:.28; cursor:not-allowed; }
+  .sval { font-family:var(--mono); font-size:.685rem; color:var(--txt); width:34px; text-align:center;
+          font-variant-numeric:tabular-nums; }
+  .del { font-size:.78rem; cursor:pointer; width:24px; height:27px; flex:none; border:none;
+         background:transparent; color:var(--txt-3); display:grid; place-items:center; }
+  .del:hover { color:var(--coral); }
+  .sumline { display:flex; justify-content:space-between; align-items:baseline; padding:.5rem .1rem 0;
+             font-family:var(--mono); font-size:.665rem; letter-spacing:.06em; color:var(--txt-3); }
+  .sumline b { font-size:.8rem; letter-spacing:0; }
+  .sumline[data-fit="over"] b { color:var(--coral); }
+  .sumline[data-fit="under"] b { color:var(--steel); }
+  .sumline[data-fit="ok"] b { color:var(--jade); }
+
+  .timechips { display:flex; flex-wrap:wrap; gap:.4rem; }
+  .tchip { font:inherit; font-size:.825rem; cursor:pointer; padding:.5rem .8rem; border-radius:11px;
+           border:1px solid var(--line); background:transparent; color:var(--txt-2); font-variant-numeric:tabular-nums; }
+  .tchip[aria-pressed="true"] { border-color:var(--gold-line); color:var(--gold); background:var(--gold-wash); font-weight:640; }
+
+  /* checklist rows */
+  .sub-row { display:flex; gap:.7rem; align-items:flex-start; padding:.58rem .1rem;
+             border-bottom:1px solid var(--line-soft); cursor:pointer; background:none;
+             border-left:none; border-right:none; border-top:none; width:100%; font:inherit;
+             color:var(--txt); text-align:left; }
+  .sub-row:last-child { border-bottom:none; }
+  .sub-row .box { width:20px; height:20px; border-radius:7px; border:1.5px solid var(--txt-3); flex:none;
+                  margin-top:.06rem; display:grid; place-items:center; font-size:.66rem; color:transparent;
+                  transition:background .16s, border-color .16s, color .16s; }
+  .sub-row:hover .box { border-color:var(--gold); }
+  .sub-row[aria-checked="true"] .box { background:var(--jade); border-color:var(--jade); color:#04150E; }
+  .sub-row .st { flex:1; font-size:.865rem; line-height:1.45; }
+  .sub-row[aria-checked="true"] .st { color:var(--txt-3); text-decoration:line-through; }
+  .sub-row .est { font-family:var(--mono); font-size:.65rem; color:var(--txt-3); flex:none; margin-top:.2rem; }
+
+  /* pace */
+  .pace { border:1px solid var(--line); border-radius:16px; background:var(--surface);
+          padding:.95rem 1rem; display:flex; flex-direction:column; gap:.75rem; }
+  .pace-bars { display:flex; flex-direction:column; gap:.5rem; }
+  .pb { display:flex; align-items:center; gap:.6rem; }
+  .pb .pk { font-family:var(--mono); font-size:.595rem; letter-spacing:.12em; text-transform:uppercase;
+            color:var(--txt-3); width:42px; flex:none; }
+  .pb .pt { flex:1; height:8px; border-radius:4px; background:var(--surface-2); overflow:hidden; }
+  .pb .pt i { display:block; height:100%; border-radius:4px; transition:width .35s ease; }
+  .pb .pv { font-family:var(--mono); font-size:.695rem; color:var(--txt-2); width:34px; text-align:right; flex:none; }
+
+  .verdict { display:flex; gap:.7rem; align-items:flex-start; padding:.78rem .85rem; border-radius:13px; }
+  .verdict .vi { flex:none; font-size:.95rem; margin-top:.06rem; }
+  .verdict .vb b { display:block; font-size:.875rem; font-weight:650; margin-bottom:.16rem; letter-spacing:-.008em; }
+  .verdict .vb span.tx { font-size:.785rem; line-height:1.5; display:block; color:var(--txt-2); }
+  .verdict[data-v="ahead"], .verdict[data-v="done"] { background:var(--jade-wash); border:1px solid var(--jade-line); }
+  .verdict[data-v="ahead"] .vi, .verdict[data-v="ahead"] .vb b,
+  .verdict[data-v="done"] .vi, .verdict[data-v="done"] .vb b { color:var(--jade); }
+  .verdict[data-v="onpace"] { background:var(--steel-wash); border:1px solid var(--steel-line); }
+  .verdict[data-v="onpace"] .vi, .verdict[data-v="onpace"] .vb b { color:var(--steel); }
+  .verdict[data-v="tight"] { background:var(--gold-wash); border:1px solid var(--gold-line); }
+  .verdict[data-v="tight"] .vi, .verdict[data-v="tight"] .vb b { color:var(--gold); }
+  .verdict[data-v="over"] { background:var(--coral-wash); border:1px solid var(--coral-line); }
+  .verdict[data-v="over"] .vi, .verdict[data-v="over"] .vb b { color:var(--coral); }
+  .verdict[data-v="none"] { background:var(--surface-2); border:1px solid var(--line); }
+  .verdict[data-v="none"] .vi, .verdict[data-v="none"] .vb b { color:var(--txt-3); }
+  .verdict-acts { display:flex; gap:.45rem; }
+  .verdict-acts .btn { font-size:.815rem; padding:.56rem .6rem; border-radius:11px; }
+
+  .tagv { font-family:var(--mono); font-size:.585rem; letter-spacing:.1em; text-transform:uppercase;
+          padding:.2rem .42rem; border-radius:5px; flex:none; }
+  .tagv[data-v="ahead"], .tagv[data-v="done"] { background:var(--jade-wash); color:var(--jade); }
+  .tagv[data-v="onpace"] { background:var(--steel-wash); color:var(--steel); }
+  .tagv[data-v="tight"] { background:var(--gold-wash); color:var(--gold); }
+  .tagv[data-v="over"] { background:var(--coral-wash); color:var(--coral); }
+  .tagv[data-v="none"] { background:var(--surface-2); color:var(--txt-3); }
+
+  .donut { position:relative; width:130px; height:130px; margin:0 auto; }
+  .donut svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .donut .tr { fill:none; stroke:var(--surface-2); stroke-width:9; }
+  .donut .fl { fill:none; stroke:var(--jade); stroke-width:9; stroke-linecap:round; transition:stroke-dashoffset .4s; }
+  .donut .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .donut .big { font-family:var(--disp); font-size:1.7rem; font-weight:340; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .donut .of { font-size:.615rem; color:var(--txt-3); font-family:var(--mono); letter-spacing:.08em; }
+
+  /* ===================== SESSION ===================== */
+  .scr-session { align-items:center; text-align:center; gap:.75rem; }
+  .scr-session::before { content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(78% 42% at 50% 30%, var(--gold-wash), transparent 72%); transition:background .8s ease; }
+  .phone[data-state="drifting"] .scr-session::before, .phone[data-state="paused"] .scr-session::before {
+    background:radial-gradient(78% 42% at 50% 30%, var(--steel-wash), transparent 72%); }
+  .phone[data-state="offapp"] .scr-session::before {
+    background:radial-gradient(78% 42% at 50% 30%, var(--coral-wash), transparent 72%); }
+  .scr-session > * { position:relative; z-index:1; }
+
+  .goal-chip { display:flex; flex-direction:column; gap:.16rem; max-width:100%; }
+  .goal-chip .gt { font-size:.98rem; font-weight:660; letter-spacing:-.014em; line-height:1.28; }
+  .goal-chip .gs { font-family:var(--mono); font-size:.615rem; letter-spacing:.13em;
+                   text-transform:uppercase; color:var(--txt-3); }
+
+  .presence { display:inline-flex; align-items:center; gap:.48rem; padding:.3rem .72rem; border-radius:999px;
+              border:1px solid var(--gold-line); background:var(--gold-wash); color:var(--gold);
+              font-size:.735rem; font-weight:640; transition:border-color .5s, background .5s, color .5s; }
+  .presence .pip { width:7px; height:7px; border-radius:50%; background:currentColor;
+                   box-shadow:0 0 9px currentColor; animation:breathe 3.6s ease-in-out infinite; }
+  @keyframes breathe { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .phone[data-state="drifting"] .presence, .phone[data-state="paused"] .presence {
+    border-color:var(--steel-line); background:var(--steel-wash); color:var(--steel); }
+  .phone[data-state="offapp"] .presence { border-color:var(--coral-line); background:var(--coral-wash); color:var(--coral); }
+
+  .dial { position:relative; width:178px; height:178px; }
+  .dial svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .dial .track { fill:none; stroke:var(--line); stroke-width:4.5; }
+  .dial .fill { fill:none; stroke:var(--gold); stroke-width:4.5; stroke-linecap:round;
+                transition:stroke-dashoffset .5s linear, stroke .5s;
+                filter:drop-shadow(0 0 5px rgba(229,190,132,.35)); }
+  .phone[data-state="drifting"] .dial .fill, .phone[data-state="paused"] .dial .fill {
+    stroke:var(--steel); filter:drop-shadow(0 0 5px rgba(138,166,200,.3)); }
+  .phone[data-state="offapp"] .dial .fill, .phone[data-warn="1"] .dial .fill {
+    stroke:var(--coral); filter:drop-shadow(0 0 5px rgba(229,132,123,.35)); }
+  .dial .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+                  justify-content:center; gap:.1rem; }
+  .clock { font-family:var(--disp); font-size:2.35rem; font-weight:280; letter-spacing:-.04em; line-height:1;
+           font-variant-numeric:tabular-nums; color:var(--txt); }
+  .phone[data-warn="1"] .clock { color:var(--coral); }
+  .clock-cap { font-size:.625rem; color:var(--txt-3); letter-spacing:.13em; text-transform:uppercase; font-family:var(--mono); }
+  .grace-note { font-size:.775rem; color:var(--steel); font-weight:600; min-height:1.2em; padding:0 .4rem; line-height:1.4; }
+  .phone[data-state="offapp"] .grace-note { color:var(--coral); }
+
+  .metrics-line { display:flex; gap:.5rem; align-items:center; justify-content:center; flex-wrap:wrap;
+                  font-family:var(--mono); font-size:.665rem; color:var(--txt-3); letter-spacing:.04em; }
+  .metrics-line b { color:var(--txt-2); font-weight:600; }
+  .metrics-line .sep { opacity:.4; }
+
+  .thumb { position:absolute; top:.85rem; right:1.25rem; z-index:3; width:48px; height:62px; border-radius:12px;
+           overflow:hidden; border:1px solid var(--line); }
+  .thumb .preview { position:absolute; inset:0; border:none; border-radius:0; }
+  .thumb .guide { display:none; }
+  .thumb-off { position:absolute; inset:0; background:var(--surface); display:grid; place-items:center;
+               color:var(--txt-3); font-size:.9rem; }
+  .phone[data-preview="on"] .thumb-off { display:none; }
+
+  /* inline checklist on the session screen */
+  .sess-check { width:100%; border-top:1px solid var(--line-soft); padding-top:.7rem;
+                display:flex; flex-direction:column; gap:.2rem; }
+  .sess-check .sc-head { display:flex; align-items:center; gap:.5rem; padding-bottom:.3rem; }
+  .sess-check .sc-head .lbl { flex:1; text-align:left; }
+  .sess-check .sc-head .cnt { font-family:var(--mono); font-size:.66rem; color:var(--txt-2); }
+  .scheck { display:flex; align-items:center; gap:.6rem; width:100%; padding:.4rem .1rem;
+            background:none; border:none; font:inherit; color:var(--txt); cursor:pointer; text-align:left; }
+  .scheck .box { width:19px; height:19px; border-radius:6px; border:1.5px solid var(--txt-3); flex:none;
+                 display:grid; place-items:center; font-size:.62rem; color:transparent;
+                 transition:background .16s, border-color .16s, color .16s; }
+  .scheck:hover .box { border-color:var(--gold); }
+  .scheck[aria-checked="true"] .box { background:var(--jade); border-color:var(--jade); color:#04150E; }
+  .scheck .t { flex:1; font-size:.825rem; line-height:1.35; }
+  .scheck[aria-checked="true"] .t { color:var(--txt-3); text-decoration:line-through; }
+  .sess-more { font:inherit; font-size:.75rem; color:var(--gold); background:none; border:none;
+               cursor:pointer; padding:.35rem .1rem; text-align:left; width:100%;
+               display:flex; align-items:center; gap:.35rem; }
+
+  .warnbar { position:absolute; left:1.25rem; right:1.25rem; top:.8rem; z-index:4; display:flex; gap:.6rem;
+             align-items:flex-start; padding:.65rem .8rem; border-radius:13px; background:var(--coral-wash);
+             border:1px solid var(--coral-line); }
+  .warnbar .k { color:var(--coral); flex:none; margin-top:.1rem; }
+  .warnbar div { font-size:.775rem; color:var(--txt); line-height:1.45; text-align:left; }
+  .warnbar b { color:var(--coral); }
+  .viewport > .scr.scr-warned { padding-top:5.6rem; }
+
+  /* other app + notifications */
+  .otherapp { position:absolute; inset:0; z-index:1;
+              background:linear-gradient(160deg,#2B2440 0%,#1A1729 60%,#100E19 100%);
+              display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.85rem; }
+  .otherapp .fake { width:74%; display:flex; flex-direction:column; gap:.55rem; opacity:.3; }
+  .otherapp .fake i { height:13px; border-radius:5px; background:#6E6288; display:block; }
+  .otherapp .tagline { font-family:var(--mono); font-size:.65rem; letter-spacing:.15em;
+                       text-transform:uppercase; color:#8C7FA8; }
+
+  .notif { position:absolute; left:10px; right:10px; top:8px; z-index:6; background:#1F252E; border-radius:22px;
+           padding:.9rem 1rem; box-shadow:0 14px 38px rgba(0,0,0,.6); display:flex; flex-direction:column; gap:.5rem;
+           border:1px solid rgba(255,255,255,.06); }
+  .notif .head { display:flex; align-items:center; gap:.5rem; font-family:var(--mono); font-size:.6rem;
+                 letter-spacing:.11em; text-transform:uppercase; color:var(--txt-3); }
+  .notif .head .dot { width:16px; height:16px; border-radius:5px; background:linear-gradient(180deg,#F2D2A2,#DCB176);
+                      flex:none; display:grid; place-items:center; color:#1A1408; font-size:.6rem; }
+  .notif .ttl { font-size:.905rem; font-weight:660; line-height:1.35; letter-spacing:-.01em; }
+  .notif .bdy { font-size:.79rem; color:var(--txt-2); line-height:1.5; }
+  .notif .bdy b { color:var(--coral); }
+  .notif .acts { display:flex; gap:.6rem; margin-top:.1rem; }
+  .notif .acts button { font:inherit; font-size:.785rem; font-weight:660; cursor:pointer; background:transparent;
+                        border:none; color:var(--gold); padding:.22rem .1rem; }
+  .notif .acts button.sec { color:var(--txt-2); }
+
+  .escalation { position:absolute; left:1.25rem; right:1.25rem; bottom:1.25rem; z-index:6; border:1px solid var(--line);
+                border-radius:16px; background:rgba(16,20,26,.94); padding:.85rem 1rem;
+                display:flex; flex-direction:column; gap:.5rem; backdrop-filter:blur(6px); }
+  .esc-row { display:flex; align-items:flex-start; gap:.6rem; font-size:.765rem; color:var(--txt-2); line-height:1.45; }
+  .esc-row .t { font-family:var(--mono); font-size:.645rem; color:var(--txt-3); width:32px; flex:none; margin-top:.1rem; }
+  .esc-row .b { width:7px; height:7px; border-radius:50%; flex:none; margin-top:.35rem; }
+
+  /* app usage rows */
+  .app-row { display:flex; align-items:center; gap:.75rem; padding:.6rem 0; border-bottom:1px solid var(--line-soft); }
+  .app-row:last-child { border-bottom:none; }
+  .app-ico { width:32px; height:32px; border-radius:10px; flex:none; display:grid; place-items:center;
+             font-size:.8rem; font-weight:700; color:#0D1116; font-family:var(--disp); }
+  .app-row .nm { flex:1; min-width:0; }
+  .app-row .nm b { display:block; font-size:.86rem; font-weight:580; }
+  .app-row .nm .bar { height:4px; border-radius:2px; background:var(--surface-2); margin-top:.32rem; overflow:hidden; }
+  .app-row .nm .bar i { display:block; height:100%; border-radius:2px; }
+  .app-row .amt { font-size:.84rem; font-variant-numeric:tabular-nums; color:var(--txt-2); flex:none; }
+
+  /* hero moments */
+  .hero-ico { width:76px; height:76px; border-radius:50%; display:grid; place-items:center;
+              font-size:1.9rem; margin:0 auto; }
+  .hero-ico.ask { background:var(--gold-wash); border:1px solid var(--gold-line); color:var(--gold); }
+  .hero-ico.win { background:var(--jade-wash); border:1px solid var(--jade-line); color:var(--jade);
+                  box-shadow:0 0 30px -6px rgba(95,201,160,.35); }
+  .hero-ico.soft { background:var(--steel-wash); border:1px solid var(--steel-line); color:var(--steel); }
+
+  .bignum { font-family:var(--disp); font-size:2.85rem; font-weight:280; letter-spacing:-.04em; line-height:1;
+            font-variant-numeric:tabular-nums; color:var(--gold-soft); }
+  .bignum small { font-size:.34em; font-weight:600; letter-spacing:-.01em; margin-left:.14em; color:var(--gold-deep); }
+  .bignum.ok { color:var(--jade); } .bignum.ok small { color:var(--jade); opacity:.72; }
+
+  .choice { display:flex; gap:.8rem; align-items:flex-start; padding:.9rem .95rem; border-radius:15px;
+            border:1px solid var(--line); background:var(--surface); cursor:pointer; text-align:left;
+            width:100%; font:inherit; color:var(--txt); transition:border-color .15s, background .15s; }
+  .choice:hover { border-color:var(--gold-line); background:linear-gradient(180deg,var(--gold-wash),transparent),var(--surface); }
+  .choice .ci { width:32px; height:32px; border-radius:10px; flex:none; display:grid; place-items:center;
+                background:var(--surface-2); color:var(--gold); font-size:.92rem; }
+  .choice .cb { flex:1; display:flex; flex-direction:column; gap:.18rem; }
+  .choice .cb b { font-size:.895rem; font-weight:640; letter-spacing:-.008em; }
+  .choice .cb span.tx { font-size:.775rem; color:var(--txt-2); line-height:1.5; }
+
+  .insight { border-left:2px solid var(--gold); background:linear-gradient(90deg,var(--gold-wash),transparent);
+             border-radius:0 12px 12px 0; padding:.75rem .9rem; font-size:.795rem; color:var(--txt-2); line-height:1.55; }
+  .insight b { color:var(--txt); font-weight:620; }
+
+  .confetti { display:flex; gap:.3rem; justify-content:center; }
+  .confetti i { width:6px; height:7px; border-radius:1px; display:block; }
+
+  /* timeline */
+  .timeline { display:flex; gap:2px; height:30px; border-radius:7px; overflow:hidden; background:var(--surface-2); }
+  .timeline .seg { background:linear-gradient(180deg,var(--gold),var(--gold-deep)); }
+  .timeline .gap { background:transparent; }
+  .timeline .off { background:var(--coral); opacity:.6; }
+  .tl-axis { display:flex; justify-content:space-between; }
+  .tl-key { display:flex; gap:.85rem; flex-wrap:wrap; }
+  .tl-key span.tx { display:inline-flex; align-items:center; gap:.34rem; font-size:.665rem; color:var(--txt-3); font-family:var(--mono); }
+  .tl-key i { width:9px; height:9px; border-radius:3px; }
+
+  .statgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:.45rem; }
+  .stat { border:1px solid var(--line); border-radius:14px; padding:.68rem .55rem; display:flex;
+          flex-direction:column; gap:.12rem; background:var(--surface); }
+  .stat .v { font-size:1.1rem; font-weight:640; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .stat .k { font-size:.585rem; letter-spacing:.1em; text-transform:uppercase; color:var(--txt-3);
+             font-family:var(--mono); line-height:1.35; }
+
+  /* today */
+  .goalring { position:relative; width:154px; height:154px; margin:0 auto; }
+  .goalring svg { width:100%; height:100%; transform:rotate(-90deg); }
+  .goalring .tr { fill:none; stroke:var(--line); stroke-width:8; }
+  .goalring .fl { fill:none; stroke:var(--gold); stroke-width:8; stroke-linecap:round;
+                  filter:drop-shadow(0 0 6px rgba(229,190,132,.3)); }
+  .goalring .center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .goalring .big { font-family:var(--disp); font-size:1.55rem; font-weight:340; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .goalring .of { font-size:.625rem; color:var(--txt-3); font-family:var(--mono); letter-spacing:.08em; }
+
+  .streak { display:flex; align-items:center; justify-content:center; gap:.55rem; padding:.5rem .85rem;
+            border-radius:999px; background:var(--gold-wash); border:1px solid var(--gold-line);
+            color:var(--gold); font-size:.785rem; font-weight:630; }
+  .streak .dots { display:flex; gap:3px; }
+  .streak .dots i { width:6px; height:6px; border-radius:50%; background:var(--gold); }
+  .streak .dots i.miss { background:var(--line); }
+
+  .chart { display:flex; align-items:flex-end; gap:.4rem; height:108px; }
+  .bar-col { flex:1; display:flex; flex-direction:column; align-items:center; gap:.32rem; height:100%; }
+  .bar-track { flex:1; width:100%; display:flex; align-items:flex-end; }
+  .bar { width:100%; border-radius:5px 5px 2px 2px; background:var(--surface-2); min-height:3px; }
+  .bar-col.hit .bar { background:linear-gradient(180deg,var(--gold),var(--gold-deep)); }
+  .bar-col .d { font-size:.6rem; color:var(--txt-3); font-family:var(--mono); }
+  .bar-col.today .d { color:var(--gold); }
+
+  /* settings */
+  .set-row { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.75rem 0;
+             border-bottom:1px solid var(--line-soft); }
+  .set-row:last-child { border-bottom:none; }
+  .set-row .t { font-size:.87rem; font-weight:560; }
+  .set-row .s { font-size:.72rem; color:var(--txt-3); line-height:1.45; }
+  .set-row .val { font-size:.815rem; color:var(--gold); font-variant-numeric:tabular-nums; flex:none; font-family:var(--mono); }
+  .toggle { width:44px; height:26px; border-radius:999px; border:1px solid var(--line); flex:none;
+            background:var(--surface-2); position:relative; cursor:pointer; transition:background .2s, border-color .2s; }
+  .toggle::after { content:""; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
+                   background:var(--txt-3); transition:transform .2s, background .2s; }
+  .toggle[aria-pressed="true"] { background:var(--gold-wash); border-color:var(--gold-line); }
+  .toggle[aria-pressed="true"]::after { transform:translateX(18px); background:var(--gold); }
+  input[type=range] { width:100%; accent-color:var(--gold); }
+
+  /* sound previews */
+  .snd-row { display:flex; align-items:center; gap:.7rem; width:100%; padding:.55rem .1rem;
+             background:none; border:none; border-bottom:1px solid var(--line-soft); font:inherit;
+             color:var(--txt); cursor:pointer; text-align:left; }
+  .snd-row:last-child { border-bottom:none; }
+  .snd-row .play { width:28px; height:28px; border-radius:9px; flex:none; display:grid; place-items:center;
+                   background:var(--surface-2); border:1px solid var(--line); color:var(--gold); font-size:.72rem;
+                   transition:background .15s, border-color .15s; }
+  .snd-row:hover .play { background:var(--gold-wash); border-color:var(--gold-line); }
+  .snd-row.playing .play { background:var(--gold); border-color:var(--gold); color:#1A1408; }
+  .snd-row .sn { flex:1; font-size:.845rem; }
+  .snd-row .sw { font-family:var(--mono); font-size:.62rem; color:var(--txt-3); flex:none; }
+
+  .banner { border-radius:14px; padding:.8rem .9rem; display:flex; gap:.65rem; align-items:flex-start; }
+  .banner .k { flex:none; margin-top:.1rem; font-size:.92rem; }
+  .banner div { font-size:.785rem; line-height:1.55; }
+  .banner b { font-weight:630; }
+  .banner.ok { border:1px solid var(--jade-line); background:var(--jade-wash); }
+  .banner.ok .k { color:var(--jade); } .banner.ok div { color:var(--txt-2); } .banner.ok b { color:var(--txt); }
+  .banner.warn { border:1px solid var(--gold-line); background:var(--gold-wash); }
+  .banner.warn .k { color:var(--gold); } .banner.warn div { color:var(--txt-2); } .banner.warn b { color:var(--txt); }
+
+  /* ===================== MIND MAP ===================== */
+  .mindmap { display:flex; flex-direction:column; gap:1.1rem; padding-top:2.4rem;
+             border-top:1px solid var(--pg-line); }
+  .mm-head { display:flex; flex-direction:column; gap:.4rem; }
+  .mm-head h2 { margin:0; font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+                font-weight:700; font-size:clamp(1.3rem,3vw,1.7rem); letter-spacing:-.024em; }
+  .mm-head p { margin:0; color:var(--pg-ink-2); max-width:62ch; font-size:.9rem; }
+
+  /* No sideways scrolling any more: the radial map is scaled to fit and the
+     narrow layout reflows, so this is just a positioning context. */
+  .mm-scroll { position:relative; overflow:hidden; padding-bottom:.6rem; }
+  .mm-canvas { position:relative; margin:0 auto; }
+  .mm-lines { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+
+  .mm-hub { position:absolute; border-radius:50%; display:flex; flex-direction:column;
+            align-items:center; justify-content:center; gap:.3rem;
+            background:linear-gradient(160deg,#22190E 0%,#14100A 60%,#0B0906 100%);
+            border:1px solid rgba(229,190,132,.3); color:#E5BE84;
+            box-shadow:0 12px 34px -12px rgba(0,0,0,.55); }
+  .mm-hub svg { width:56%; height:auto; }
+  .mm-hub b { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+              font-size:.72rem; font-weight:750; letter-spacing:.14em; }
+
+  .mm-limb { position:absolute; display:flex; align-items:center; justify-content:center;
+             border-radius:999px; font:inherit; font-size:.83rem; font-weight:650; cursor:default;
+             border:1.5px solid currentColor; background:var(--pg-surface); letter-spacing:-.005em; }
+  .mm-limb span { color:var(--pg-ink); }
+
+  .mm-node { position:absolute; display:flex; align-items:center; gap:.5rem; padding:0 .7rem;
+             border-radius:9px; font:inherit; font-size:.8rem; cursor:pointer; text-align:left;
+             background:var(--pg-surface); border:1px solid var(--pg-line); color:var(--pg-ink);
+             transition:transform .14s, box-shadow .14s, background .14s, border-color .14s; }
+  .mm-node:hover { transform:translateY(-1px); box-shadow:0 5px 14px -6px rgba(0,0,0,.3); }
+  .mm-node .mm-n { font-family:"Cascadia Mono",ui-monospace,Consolas,monospace; font-size:.66rem;
+                   opacity:.5; flex:none; }
+  .mm-node[aria-current="true"] { color:#15181D; font-weight:650; }
+  .mm-node[aria-current="true"] .mm-n { opacity:.6; }
+
+  /* Narrow layout. Same nodes and the same colour coding as the radial map,
+     laid out as a tree that fits a phone instead of a 1140px canvas. */
+  .mm-top { display:flex; flex-direction:column; align-items:center; gap:.3rem; text-align:center;
+            padding-bottom:.4rem; }
+  .mm-hub-flat { width:64px; color:#C08A3E; }
+  .mm-hub-flat svg { width:100%; height:auto; display:block; }
+  .mm-top b { font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+              font-size:.8rem; font-weight:800; letter-spacing:.15em; color:var(--pg-ink); }
+  .mm-top-sub { font-size:.75rem; color:var(--pg-ink-2); }
+
+  .mm-branch { border-left:2px solid var(--branch); padding:.15rem 0 .9rem .85rem; margin-left:.6rem;
+               position:relative; }
+  .mm-branch:last-child { padding-bottom:0; }
+  .mm-branch-head { display:flex; align-items:center; gap:.45rem; font-weight:660; font-size:.86rem;
+                    color:var(--pg-ink); padding-bottom:.45rem; }
+  .mm-dot { width:9px; height:9px; border-radius:50%; background:var(--branch); flex:none;
+            margin-left:-1.3rem; box-shadow:0 0 0 3px var(--pg-bg); }
+  .mm-branch-kids { display:flex; flex-direction:column; gap:.34rem; }
+  .mm-node-flat { position:static; width:100%; height:auto; min-height:34px; padding:.42rem .6rem; }
+
+  .mm-legend { display:flex; flex-wrap:wrap; gap:.5rem 1.1rem; font-size:.78rem; color:var(--pg-ink-2); }
+  .mm-legend span { display:inline-flex; align-items:center; gap:.45rem; }
+  .mm-legend i { width:14px; height:3px; border-radius:2px; }
+
+  /* ===================== PANEL ===================== */
+  .panel { display:flex; flex-direction:column; gap:1.2rem; }
+  .card { background:var(--pg-surface); border:1px solid var(--pg-line); border-radius:14px;
+          padding:1.05rem 1.15rem; display:flex; flex-direction:column; gap:.72rem; }
+  .card h4 { margin:0; font-size:.655rem; letter-spacing:.16em; text-transform:uppercase; color:var(--pg-ink-2);
+             font-family:"Cascadia Mono",ui-monospace,Consolas,monospace; font-weight:500; }
+  .card p, .card li { font-size:.845rem; color:var(--pg-ink-2); margin:0; line-height:1.6; }
+  .card ul { margin:0; padding-left:1.05rem; display:flex; flex-direction:column; gap:.45rem; }
+  .card strong { color:var(--pg-ink); font-weight:620; }
+  .sim-btns { display:flex; gap:.38rem; flex-wrap:wrap; }
+  .sim { font:inherit; font-size:.81rem; font-weight:600; cursor:pointer; padding:.52rem .68rem; border-radius:10px;
+         flex:1; min-width:98px; border:1px solid var(--pg-line); background:transparent; color:var(--pg-ink-2); }
+  .sim:hover { border-color:var(--pg-ink-2); color:var(--pg-ink); }
+  .sim[aria-pressed="true"] { background:var(--pg-accent); border-color:var(--pg-accent); color:#15181D; }
+  .caption { font-size:.775rem; color:var(--pg-ink-2); text-align:center; max-width:42ch;
+             font-family:"Cascadia Mono",ui-monospace,Consolas,monospace; letter-spacing:.02em; }
+
+  @media (prefers-reduced-motion:reduce){ *,*::before,*::after{ animation:none !important; transition:none !important; } }
+</style>
+
+<div class="stage">
+
+  <header class="pg-head">
+    <div class="pg-eyebrow">UI prototype · clickable · nothing is real data</div>
+    <h1>Focus Owl: keeps watch while you work</h1>
+    <p>
+      New name, and a logo built the way your reference works: brows sweeping out wide, two ring eyes, a beak
+      below. The owl runs through the copy too, so the app has <em>eyes on you</em> while you're there, it
+      <em>loses sight of you</em> when you glance away, and you <em>wandered off</em> when you don't come back.
+      Ten alert tones live in Settings, and everything on the goal list is tappable.
+    </p>
+  </header>
+
+  <nav class="chips" role="tablist" aria-label="App screens">
+    <button class="chip" role="tab" data-go="welcome" aria-selected="true"><span class="n">01</span>Welcome</button>
+    <button class="chip" role="tab" data-go="disclosure"><span class="n">02</span>Camera, explained</button>
+    <button class="chip" role="tab" data-go="permission"><span class="n">03</span>Permission</button>
+    <button class="chip" role="tab" data-go="goalq"><span class="n">04</span>Today's goals</button>
+    <button class="chip" role="tab" data-go="newgoal"><span class="n">05</span>Plan the work</button>
+    <button class="chip" role="tab" data-go="framing"><span class="n">06</span>Get set up</button>
+    <button class="chip is-new" role="tab" data-go="session"><span class="n">07</span>Session</button>
+    <button class="chip" role="tab" data-go="checklist"><span class="n">08</span>Checklist &amp; pace</button>
+    <button class="chip" role="tab" data-go="early"><span class="n">09</span>Done early</button>
+    <button class="chip" role="tab" data-go="nearly"><span class="n">10</span>Five minutes left</button>
+    <button class="chip" role="tab" data-go="nudge"><span class="n">11</span>A nudge</button>
+    <button class="chip" role="tab" data-go="backon"><span class="n">12</span>Back on track</button>
+    <button class="chip" role="tab" data-go="checkpoint"><span class="n">13</span>Time's up</button>
+    <button class="chip" role="tab" data-go="congrats"><span class="n">14</span>Goal finished</button>
+    <button class="chip" role="tab" data-go="notdone"><span class="n">15</span>Not quite done</button>
+    <button class="chip" role="tab" data-go="summary"><span class="n">16</span>Summary</button>
+    <button class="chip" role="tab" data-go="today"><span class="n">17</span>Today</button>
+    <button class="chip" role="tab" data-go="apps"><span class="n">18</span>App report</button>
+    <button class="chip" role="tab" data-go="usageaccess"><span class="n">19</span>Usage access</button>
+    <button class="chip" role="tab" data-go="settings"><span class="n">20</span>Settings</button>
+    <button class="chip" role="tab" data-go="privacy"><span class="n">21</span>Your data</button>
+  </nav>
+
+  <div class="lab">
+    <div class="phone-col">
+      <div class="phone" id="phone" data-state="focused" data-face="ok" data-cam="off" data-preview="on" data-warn="0">
+
+        <div class="statusbar">
+          <span class="tnum">9:41</span>
+          <span class="right"><span class="cam-dot" title="Android shows this while the camera is in use"></span><span>LTE</span><span>82%</span></span>
+        </div>
+
+        <div class="viewport">
+
+          <!-- 01 WELCOME -->
+          <section class="scr stack g-md active" data-scr="welcome">
+            <div class="spacer"></div>
+            <div class="brandmark">
+              <svg viewBox="0 0 200 108" fill="none" aria-hidden="true">
+                <!-- swept brows, thick at the centre and tapering to points -->
+                <path d="M100 46C84 22 54 4 18 6c30 6 58 24 78 52z" fill="currentColor"/>
+                <path d="M100 46c16-24 46-42 82-40-30 6-58 24-78 52z" fill="currentColor"/>
+                <!-- eyes, the same ring as the session dial -->
+                <circle cx="72" cy="58" r="20" stroke="currentColor" stroke-width="9"/>
+                <circle cx="128" cy="58" r="20" stroke="currentColor" stroke-width="9"/>
+                <circle cx="72" cy="58" r="7.5" fill="currentColor"/>
+                <circle cx="128" cy="58" r="7.5" fill="currentColor"/>
+                <!-- beak -->
+                <path d="M100 104 90 78h20z" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="stack g-xs">
+              <div class="wordmark">FOCUS OWL</div>
+              <p style="font-family:var(--mono);font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)">
+                keeps watch while you work</p>
+              <p>Say what you're working on and roughly how long it should take. Then prop your phone up and
+                let it keep an eye on things. It only counts the time you're actually there.</p>
+            </div>
+            <div class="spacer"></div>
+            <div class="stack g-md">
+              <div class="promise"><span class="pi"><i data-ico="listcheck"></i></span>
+                <div><b>Goals you can picture</b><span class="tx">"Finish chapter 3, about 90 minutes, five steps."
+                  Much easier to act on than a vague daily target.</span></div></div>
+              <div class="promise"><span class="pi"><i data-ico="clock"></i></span>
+                <div><b>It notices when you wander</b><span class="tx">Slip into another app mid session and
+                  you'll get a gentle nudge telling you which one, and what it's costing you.</span></div></div>
+              <div class="promise"><span class="pi"><i data-ico="shield"></i></span>
+                <div><b>A watchful owl, not a nosy one</b><span class="tx">There's no internet permission at all,
+                  so it simply can't send anything anywhere. You can check that yourself in Android settings.</span></div></div>
+            </div>
+            <div class="spacer"></div>
+            <button class="btn btn-primary" data-go="disclosure">Let's get started <i data-ico="arrowright"></i></button>
+          </section>
+
+          <!-- 02 DISCLOSURE -->
+          <section class="scr stack g-md" data-scr="disclosure">
+            <div class="lbl">Step 1 of 3</div>
+            <h2>About that camera</h2>
+            <p>To know whether you're at your desk, Focus Owl needs to use your front camera. Here's exactly
+              what that means, in plain terms.</p>
+            <div class="card-d">
+              <div class="lbl">What it looks for</div>
+              <div class="disc-row yes"><span class="k"><i data-ico="check"></i></span><span class="tx">Whether there's a face in front of the phone</span></div>
+              <div class="disc-row yes"><span class="k"><i data-ico="check"></i></span><span class="tx">Roughly which way your head is pointing</span></div>
+              <div class="disc-row yes"><span class="k"><i data-ico="check"></i></span><span class="tx">Whether your eyes are open</span></div>
+            </div>
+            <div class="card-d">
+              <div class="lbl">What never happens</div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">No photo or video is taken, ever</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">Nothing is uploaded, because there's no internet access</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">No face scan, no way to recognise who you are</span></div>
+            </div>
+            <p class="fineprint">Each frame is looked at on your phone and thrown away within milliseconds. You
+              can switch the camera off at any point during a session.</p>
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="permission">Got it, carry on</button>
+              <button class="btn btn-ghost" data-go="welcome">Maybe later</button>
+            </div>
+          </section>
+
+          <!-- 03 PERMISSION -->
+          <section class="scr" data-scr="permission" style="padding:0">
+            <div class="stack g-md" style="position:absolute;inset:0;padding:1.2rem 1.25rem">
+              <div class="lbl">Step 2 of 3</div>
+              <h2>About that camera</h2>
+              <p>To know whether you're at your desk, Focus Owl needs to use your front camera.</p>
+            </div>
+            <div class="sheet-dim"></div>
+            <div class="sys-sheet">
+              <div class="glyph"><i data-ico="camera"></i></div>
+              <div class="q">Allow <b>Focus Owl</b> to take pictures and record video?</div>
+              <div class="sub">This is Android's own wording, we don't get to change it</div>
+              <button class="sys-opt" data-go="goalq">While using the app</button>
+              <button class="sys-opt" data-go="goalq">Only this time</button>
+              <button class="sys-opt muted" data-go="disclosure">Don't allow</button>
+            </div>
+          </section>
+
+          <!-- 04 GOAL QUEUE -->
+          <section class="scr stack g-md" data-scr="goalq">
+            <div class="stack g-xs">
+              <div class="lbl">Wednesday · <span id="qDone">2 of 4</span> finished</div>
+              <h2>What's on today?</h2>
+            </div>
+
+            <div class="planned">
+              <div class="stack" style="gap:.1rem"><span class="l">Planned</span><span class="v tnum" id="qPlanned">3h 45m</span></div>
+              <div class="stack" style="gap:.1rem;text-align:right"><span class="l">Focused so far</span><span class="v tnum" id="qFocused">1h 48m</span></div>
+            </div>
+
+            <div class="stack g-sm" id="queueList"></div>
+
+            <p class="fineprint">Tap a goal to switch to it, tap the circle to tick it off, or use the pencil to
+              change the plan.</p>
+
+            <button class="btn btn-ghost" id="addGoalBtn"><i data-ico="plus"></i> Add something</button>
+
+            <div class="spacer"></div>
+            <button class="btn btn-primary" id="qCta" data-go="framing">Carry on with chapter 3 <i data-ico="arrowright"></i></button>
+          </section>
+
+          <!-- 05 PLAN THE WORK -->
+          <section class="scr stack g-md" data-scr="newgoal">
+            <div class="lbl">Everything here is editable</div>
+            <h2>Plan the work</h2>
+
+            <div class="field">
+              <div class="cap">What are you doing?</div>
+              <input class="tin" id="gTitle" value="Finish chapter 3 draft" placeholder="Give it a name" aria-label="Task name">
+            </div>
+
+            <div class="stack g-sm">
+              <div class="row between">
+                <div class="lbl">How long should it take?</div>
+                <span class="lbl" style="color:var(--gold)" id="budgetLbl">1h 30m</span>
+              </div>
+              <div class="timechips" id="budgetChips">
+                <button class="tchip" data-min="15">15m</button>
+                <button class="tchip" data-min="30">30m</button>
+                <button class="tchip" data-min="45">45m</button>
+                <button class="tchip" data-min="60">1h</button>
+                <button class="tchip" data-min="90" aria-pressed="true">1h 30m</button>
+                <button class="tchip" data-min="120">2h</button>
+              </div>
+              <div class="field">
+                <div class="row between" style="gap:.7rem">
+                  <div class="cap">Or dial it in exactly</div>
+                  <div class="stepper">
+                    <button class="sbtn" id="budMinus" aria-label="Less time"><i data-ico="minus"></i></button>
+                    <span class="sval" id="budVal">90m</span>
+                    <button class="sbtn" id="budPlus" aria-label="More time"><i data-ico="plus"></i></button>
+                  </div>
+                </div>
+              </div>
+              <p class="fineprint">Try to be honest rather than hopeful. You can always add time later, and
+                Focus Owl keeps track of how often you do, which is how it learns to warn you in advance.</p>
+            </div>
+
+            <div class="stack g-sm">
+              <div class="row between">
+                <div class="lbl">Break it into steps</div>
+                <span class="lbl" style="color:var(--gold)" id="stepCount">5 steps</span>
+              </div>
+
+              <div class="card-d" style="gap:0" id="cmpList"></div>
+
+              <div class="sumline" id="sumLine" data-fit="ok"><span>Steps add up to</span><b id="sumVal">1h 30m</b></div>
+
+              <form class="field" id="addForm">
+                <div class="cap">Add a step</div>
+                <div class="addrow">
+                  <input class="tin" id="newStep" placeholder="What's the next piece?" aria-label="New step">
+                  <button class="addbtn" type="submit" id="addBtn" disabled>Add</button>
+                </div>
+              </form>
+
+              <p class="fineprint">Steps are how Focus Owl works out whether you'll finish in time. Without them
+                all it can say is that the clock ran out. With them, it can tell you at minute 30 that you're
+                heading for an overrun, while there's still time to do something about it.</p>
+            </div>
+
+            <div class="field">
+              <div class="cap">Notes, if you want them</div>
+              <textarea class="tin" placeholder="Anything you'll want to remember" aria-label="Notes"></textarea>
+            </div>
+
+            <div class="insight" id="cmpInsight">
+              Your steps match the budget nicely. One thing worth knowing though: you've planned 3h 45m today
+              and it's already 2pm. Going by the last month, your realistic ceiling for an afternoon is closer
+              to 2h 20m.
+            </div>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="goalq">Save it</button>
+              <button class="btn btn-ghost" data-go="goalq">Never mind</button>
+            </div>
+          </section>
+
+          <!-- 06 GET SET UP -->
+          <section class="scr stack g-md" data-scr="framing">
+            <div class="stack g-xs">
+              <div class="lbl">Working on</div>
+              <h2 style="font-size:1.16rem" class="js-gtitle">Finish chapter 3 draft</h2>
+              <p style="font-size:.8rem"><span class="js-gleft">12 minutes</span> left of the
+                <span class="js-gplan">90</span> you set aside ·
+                <span style="color:var(--gold);cursor:pointer" data-go="newgoal">edit the plan</span></p>
+            </div>
+            <div class="preview" style="flex:1 1 auto; min-height:180px">
+              <svg class="silo" viewBox="0 0 100 130" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="50" cy="44" r="24"/><path d="M12 128c0-22 17-34 38-34s38 12 38 34"/>
+              </svg>
+              <div class="guide"><div class="oval"></div></div>
+            </div>
+            <div class="framing-msg"><span class="pip"></span><span>That's the spot, you're nicely centred</span></div>
+            <div class="banner warn">
+              <span class="k"><i data-ico="clock"></i></span>
+              <div>This runs until the goal's clock reaches zero, then asks how you got on.</div>
+            </div>
+            <button class="btn btn-primary" data-go="session">Start focusing</button>
+          </section>
+
+          <!-- 07 SESSION -->
+          <section class="scr scr-session" data-scr="session">
+            <div class="thumb">
+              <div class="preview">
+                <svg class="silo" viewBox="0 0 100 130" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="50" cy="44" r="24"/><path d="M12 128c0-22 17-34 38-34s38 12 38 34"/>
+                </svg>
+              </div>
+              <div class="thumb-off"><i data-ico="eyeoff"></i></div>
+            </div>
+
+            <div class="goal-chip">
+              <span class="gt js-gtitle">Finish chapter 3 draft</span>
+              <span class="gs">goal <span class="js-gidx">2 of 4</span> · <span class="js-gplan">90</span>m planned</span>
+            </div>
+
+            <div class="presence"><span class="pip"></span><span id="presenceTxt">You're here</span></div>
+
+            <div class="dial">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="track" cx="50" cy="50" r="44"/>
+                <circle class="fill" id="dialFill" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="36"/>
+              </svg>
+              <div class="center">
+                <div class="clock tnum" id="clock">11:42</div>
+                <div class="clock-cap">left on this goal</div>
+              </div>
+            </div>
+
+            <div class="grace-note" id="graceNote"></div>
+
+            <div class="metrics-line">
+              <span><b class="tnum" id="mSpent">78m</b> focused</span><span class="sep">·</span>
+              <span><b class="tnum" id="mPct">94%</b> of the time</span><span class="sep">·</span>
+              <span><b class="tnum" id="mOff">1:04</b> elsewhere</span>
+            </div>
+
+            <div class="sess-check">
+              <div class="sc-head">
+                <span class="lbl">Your steps</span>
+                <span class="cnt" id="sessCount">3 of 5</span>
+                <span class="tagv" id="sessTag" data-v="over">behind</span>
+              </div>
+              <div id="sessList"></div>
+              <button class="sess-more" data-go="checklist">See how you're pacing <i data-ico="chevron"></i></button>
+            </div>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm" style="width:100%">
+              <button class="btn btn-quiet" data-go="checkpoint">Stop and check in</button>
+              <button class="btn btn-link" id="privToggle">Hide the camera preview</button>
+            </div>
+          </section>
+
+          <!-- 08 CHECKLIST & PACE -->
+          <section class="scr stack g-md" data-scr="checklist">
+            <div class="stack g-xs">
+              <div class="lbl js-gtitle">Finish chapter 3 draft</div>
+              <h2>How's it going?</h2>
+            </div>
+
+            <div class="donut">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="tr" cx="50" cy="50" r="42"/>
+                <circle class="fl" id="clDonut" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="106"/>
+              </svg>
+              <div class="center">
+                <div class="big tnum" id="clPctBig">60%</div>
+                <div class="of" id="clDoneOf">3 of 5 steps</div>
+              </div>
+            </div>
+
+            <div class="pace">
+              <div class="pace-bars">
+                <div class="pb"><span class="pk">Steps</span><span class="pt"><i id="barSteps" style="width:60%;background:var(--jade)"></i></span><span class="pv tnum" id="valSteps">60%</span></div>
+                <div class="pb"><span class="pk">Time</span><span class="pt"><i id="barTime" style="width:87%;background:var(--coral)"></i></span><span class="pv tnum" id="valTime">87%</span></div>
+              </div>
+
+              <div class="verdict" id="verdict" data-v="over">
+                <span class="vi" id="vIcon"><i data-ico="alert"></i></span>
+                <span class="vb"><b id="vTitle">This won't quite fit</b><span class="tx" id="vBody">At this pace you'd need around 2h 10m, which is 40 minutes more than you set aside.</span></span>
+              </div>
+
+              <div class="verdict-acts" id="vActs">
+                <button class="btn btn-primary" data-go="notdone">Give it 30m more</button>
+                <button class="btn btn-ghost" data-go="checkpoint">Check in now</button>
+              </div>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">Your steps, tap to tick off</div>
+              <div class="card-d" style="gap:0" id="clList"></div>
+            </div>
+
+            <form class="field" id="addForm2">
+              <div class="cap">Forgot something? Pop it in</div>
+              <div class="addrow">
+                <input class="tin" id="newStep2" placeholder="Another step" aria-label="New step">
+                <button class="addbtn" type="submit" id="addBtn2" disabled>Add</button>
+              </div>
+            </form>
+
+            <p class="fineprint">Progress counts steps rather than your time estimates, so an optimistic guess
+              can't quietly make you look further along than you are. Adding a step now will drop your
+              percentage, which is only fair. The job did just get bigger.</p>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="session"><i data-ico="arrowleft"></i> Back to work</button>
+              <button class="btn btn-ghost" data-go="newgoal">Edit the plan</button>
+            </div>
+          </section>
+
+          <!-- 09 DONE EARLY -->
+          <section class="scr stack g-md" data-scr="early">
+            <div class="spacer"></div>
+            <div class="hero-ico win"><i data-ico="check"></i></div>
+            <div class="stack g-xs ctr">
+              <div class="lbl">Every step ticked</div>
+              <h2>Done, with 12 minutes to spare</h2>
+              <p>That's the whole checklist for this goal, and the clock hasn't even run out.</p>
+            </div>
+
+            <div class="pace">
+              <div class="pace-bars">
+                <div class="pb"><span class="pk">Steps</span><span class="pt"><i style="width:100%;background:var(--jade)"></i></span><span class="pv tnum">100%</span></div>
+                <div class="pb"><span class="pk">Time</span><span class="pt"><i style="width:87%;background:var(--gold)"></i></span><span class="pv tnum">87%</span></div>
+              </div>
+              <div class="verdict" data-v="ahead">
+                <span class="vi"><i data-ico="check"></i></span>
+                <span class="vb"><b>Finished inside the budget</b><span class="tx">78 minutes of the 90 you planned. Your estimate was a good one.</span></span>
+              </div>
+            </div>
+
+            <p class="fineprint">Ticking the last step doesn't close the goal by itself, in case you want a bit
+              longer to polish. Your call, not ours.</p>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-ok" data-go="congrats">Wrap it up</button>
+              <button class="btn btn-ghost" data-go="session">Keep polishing</button>
+            </div>
+          </section>
+
+          <!-- 10 FIVE MINUTES LEFT -->
+          <section class="scr scr-session scr-warned" data-scr="nearly">
+            <div class="warnbar">
+              <span class="k"><i data-ico="clock"></i></span>
+              <div><b>Five minutes to go</b> on this goal. Good moment to start wrapping up, since you'll be
+                asked how it went.</div>
+            </div>
+
+            <div class="goal-chip">
+              <span class="gt js-gtitle">Finish chapter 3 draft</span>
+              <span class="gs">goal <span class="js-gidx">2 of 4</span> · <span class="js-gplan">90</span>m planned</span>
+            </div>
+
+            <div class="presence"><span class="pip"></span><span>You're here</span></div>
+
+            <div class="dial">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="track" cx="50" cy="50" r="44"/>
+                <circle class="fill" cx="50" cy="50" r="44" stroke-dasharray="276.5" stroke-dashoffset="15" style="stroke:var(--coral)"/>
+              </svg>
+              <div class="center">
+                <div class="clock tnum" style="color:var(--coral)">04:58</div>
+                <div class="clock-cap">left on this goal</div>
+              </div>
+            </div>
+
+            <p style="font-size:.79rem;padding:0 .6rem">One quiet chime, and that's it. The screen stays out of
+              your way because you're still working.</p>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm" style="width:100%">
+              <button class="btn btn-primary" data-go="checkpoint">Let it run out</button>
+              <button class="btn btn-ghost" data-go="notdone">Add time now</button>
+            </div>
+          </section>
+
+          <!-- 11 NUDGE -->
+          <section class="scr" data-scr="nudge" style="padding:0">
+            <div class="otherapp">
+              <div class="tagline">you've opened something else</div>
+              <div class="fake"><i></i><i style="width:70%"></i><i style="width:85%"></i><i style="width:55%"></i></div>
+            </div>
+
+            <div class="notif">
+              <div class="head"><span class="dot"><i data-ico="owl"></i></span><span>Focus Owl · now</span></div>
+              <div class="ttl">You wandered off. Chapter 3 has 9 minutes left</div>
+              <div class="bdy">You've been in Instagram for <b>2m 14s</b>. At this rate the clock runs out before
+                the chapter does.</div>
+              <div class="acts">
+                <button data-go="backon">Back to it</button>
+                <button class="sec" data-go="notdone">Add 15m</button>
+                <button class="sec" data-go="checkpoint">Check in</button>
+              </div>
+            </div>
+
+            <div class="escalation">
+              <div class="lbl">Every nudge says what it's costing you</div>
+              <div class="esc-row"><span class="t">0s</span><span class="b" style="background:var(--gold)"></span><span>Quiet notification: "Chapter 3 has 9 minutes left"</span></div>
+              <div class="esc-row"><span class="t">60s</span><span class="b" style="background:var(--gold)"></span><span>A short buzz: "8 minutes left, and a minute of it went to Instagram"</span></div>
+              <div class="esc-row"><span class="t">3m</span><span class="b" style="background:var(--coral)"></span><span>A sound: "6 minutes left. This one has already been moved twice"</span></div>
+              <div class="esc-row"><span class="t">8m</span><span class="b" style="background:var(--txt-3)"></span><span>Session ends on its own, and you get the check in when you come back</span></div>
+            </div>
+          </section>
+
+          <!-- 12 BACK ON TRACK -->
+          <section class="scr stack g-md" data-scr="backon">
+            <div class="spacer"></div>
+            <div class="stack g-xs ctr">
+              <div class="lbl">Welcome back</div>
+              <h2>You were gone for 4m 12s</h2>
+              <p>Chapter 3 is down to <b style="color:var(--coral)">7m 48s</b>.</p>
+            </div>
+
+            <div class="card-d">
+              <div class="lbl">Where it went</div>
+              <div class="app-row">
+                <div class="app-ico" style="background:#D97BA0">I</div>
+                <div class="nm"><b>Instagram</b><div class="bar"><i style="width:74%;background:#D97BA0"></i></div></div>
+                <span class="amt">3m 06s</span>
+              </div>
+              <div class="app-row">
+                <div class="app-ico" style="background:#6FA8DC">M</div>
+                <div class="nm"><b>Messages</b><div class="bar"><i style="width:26%;background:#6FA8DC"></i></div></div>
+                <span class="amt">1m 06s</span>
+              </div>
+            </div>
+
+            <div class="insight">
+              <b>Nothing was taken away from you.</b> The 18 minute run you had going before you left is still
+              there. The goal clock kept moving though, because a deadline that waits for you isn't really a
+              deadline.
+            </div>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="session">Pick up where you left off</button>
+              <button class="btn btn-ghost" data-go="notdone">I'll need longer than 7 minutes</button>
+            </div>
+          </section>
+
+          <!-- 13 CHECKPOINT -->
+          <section class="scr stack g-md" data-scr="checkpoint">
+            <div class="spacer"></div>
+            <div class="hero-ico ask"><i data-ico="clock"></i></div>
+            <div class="stack g-xs ctr">
+              <div class="lbl">Time's up</div>
+              <h2>How did you get on?</h2>
+              <p>You set aside 90 minutes for <b style="color:var(--txt)">Finish chapter 3 draft</b> and spent
+                <b style="color:var(--txt)">1h 24m</b> of them properly focused, across two sittings.</p>
+            </div>
+
+            <div class="pace">
+              <div class="pace-bars">
+                <div class="pb"><span class="pk">Steps</span><span class="pt"><i style="width:80%;background:var(--jade)"></i></span><span class="pv tnum">80%</span></div>
+                <div class="pb"><span class="pk">Time</span><span class="pt"><i style="width:100%;background:var(--coral)"></i></span><span class="pv tnum">100%</span></div>
+              </div>
+              <div class="verdict" data-v="tight">
+                <span class="vi"><i data-ico="listcheck"></i></span>
+                <span class="vb"><b>Four of your five steps are ticked</b><span class="tx">Just "read it through and cut" to go, and you'd guessed 15 minutes for that one.</span></span>
+              </div>
+            </div>
+
+            <div class="statgrid">
+              <div class="stat"><span class="v tnum">93%</span><span class="k">focused</span></div>
+              <div class="stat"><span class="v tnum">7</span><span class="k">wobbles</span></div>
+              <div class="stat"><span class="v tnum">6m</span><span class="k">elsewhere</span></div>
+            </div>
+
+            <p class="fineprint">The checklist says 80%, but only you know whether the work is really finished.
+              We're not going to guess. Answer honestly and the estimates get better over time.</p>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-ok" data-go="congrats">Yes, it's done</button>
+              <button class="btn btn-ghost" data-go="notdone">Not quite</button>
+            </div>
+          </section>
+
+          <!-- 14 CONGRATS -->
+          <section class="scr stack g-md" data-scr="congrats">
+            <div class="spacer"></div>
+            <div class="confetti" id="confetti"></div>
+            <div class="hero-ico win"><i data-ico="check"></i></div>
+            <div class="stack g-xs ctr">
+              <h2>Chapter 3 is done. Nice one</h2>
+              <p>And you brought it in six minutes under budget. Nicely judged.</p>
+            </div>
+
+            <div class="stack g-xs ctr">
+              <div class="bignum ok tnum">1<small>h 24m</small></div>
+              <p style="font-size:.8rem">focused on it, which was 93% of the time you sat down</p>
+            </div>
+
+            <div class="streak">
+              <span class="dots"><i></i><i></i><i></i><i></i><i class="miss"></i><i></i><i></i></span>
+              <span>Seven days running</span>
+            </div>
+
+            <div class="pace">
+              <div class="pace-bars">
+                <div class="pb"><span class="pk">Steps</span><span class="pt"><i style="width:100%;background:var(--jade)"></i></span><span class="pv tnum">100%</span></div>
+                <div class="pb"><span class="pk">Time</span><span class="pt"><i style="width:93%;background:var(--jade)"></i></span><span class="pv tnum">93%</span></div>
+              </div>
+              <div class="verdict" data-v="done">
+                <span class="vi"><i data-ico="check"></i></span>
+                <span class="vb"><b>All five steps, inside the time</b><span class="tx">Your longest one, drafting the counter argument, took 22m against a 25m guess.</span></span>
+              </div>
+            </div>
+
+            <div class="insight">
+              <b>That's three of four goals today.</b> Every chapter goal this week has landed inside its
+              budget, so your 90 minute estimate is holding up well.
+            </div>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="framing">Next up: Review Q3 numbers (45m)</button>
+              <button class="btn btn-ghost" data-go="today">Take a break</button>
+            </div>
+          </section>
+
+          <!-- 15 NOT DONE -->
+          <section class="scr stack g-md" data-scr="notdone">
+            <div class="spacer"></div>
+            <div class="hero-ico soft"><i data-ico="rotate"></i></div>
+            <div class="stack g-xs ctr">
+              <h2>That's normal, most things run long</h2>
+              <p>You put <b style="color:var(--txt)">1h 24m</b> of real focus into this, and none of that goes
+                anywhere whatever you pick next.</p>
+            </div>
+
+            <div class="card-d">
+              <div class="lbl">Still to do</div>
+              <div class="sub-row" aria-checked="false" style="cursor:default"><span class="box"><i data-ico="check"></i></span><span class="st">Read it through and cut</span><span class="est">~15m</span></div>
+            </div>
+
+            <div class="stack g-sm">
+              <button class="choice" data-go="framing">
+                <span class="ci"><i data-ico="plus"></i></span>
+                <span class="cb"><b>Give it a bit more time</b><span class="tx">One step to go and you'd guessed 15 minutes for it. Add 20 and finish the job.</span></span>
+              </button>
+              <button class="choice" data-go="congrats">
+                <span class="ci"><i data-ico="arrowright"></i></span>
+                <span class="cb"><b>Pick it up tomorrow</b><span class="tx">It'll be waiting at the top of your list. Your streak is safe, you focused today.</span></span>
+              </button>
+              <button class="choice" data-go="framing">
+                <span class="ci"><i data-ico="layers"></i></span>
+                <span class="cb"><b>Park it and start the next one</b><span class="tx">Review Q3 numbers, 45 minutes. You can come back to this later today.</span></span>
+              </button>
+            </div>
+
+            <div class="insight">
+              <b>Three of your last five goes at this ran over.</b> Chapter drafts might just be a two hour job
+              for you. Want to plan for that next time instead of 90 minutes?
+            </div>
+
+            <div class="spacer"></div>
+            <button class="btn btn-link" data-go="today">Actually, mark it done</button>
+          </section>
+
+          <!-- 16 SUMMARY -->
+          <section class="scr stack g-md" data-scr="summary">
+            <div class="lbl">Finish chapter 3 draft · 2:14 to 3:04pm</div>
+            <div class="stack g-xs">
+              <div class="bignum tnum">42<small>m 48s</small></div>
+              <p>focused this sitting, with <b style="color:var(--coral)">4m 12s</b> in other apps</p>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">Where your attention went</div>
+              <div class="timeline" id="timeline"></div>
+              <div class="tl-axis lbl"><span>2:14</span><span>2:39</span><span>3:04</span></div>
+              <div class="tl-key">
+                <span class="tx"><i style="background:var(--gold)"></i>focused</span>
+                <span class="tx"><i style="background:var(--surface-2)"></i>away from your desk</span>
+                <span class="tx"><i style="background:var(--coral);opacity:.6"></i>other apps</span>
+              </div>
+            </div>
+
+            <div class="statgrid">
+              <div class="stat"><span class="v tnum">86%</span><span class="k">focused</span></div>
+              <div class="stat"><span class="v tnum">6</span><span class="k">wobbles</span></div>
+              <div class="stat"><span class="v tnum">18m</span><span class="k">best run</span></div>
+            </div>
+
+            <div class="card-d">
+              <div class="lbl">Time in other apps</div>
+              <div class="app-row"><div class="app-ico" style="background:#D97BA0">I</div>
+                <div class="nm"><b>Instagram</b><div class="bar"><i style="width:74%;background:#D97BA0"></i></div></div><span class="amt">3m 06s</span></div>
+              <div class="app-row"><div class="app-ico" style="background:#6FA8DC">M</div>
+                <div class="nm"><b>Messages</b><div class="bar"><i style="width:26%;background:#6FA8DC"></i></div></div><span class="amt">1m 06s</span></div>
+            </div>
+
+            <div class="banner ok"><span class="k"><i data-ico="shield"></i></span>
+              <div>Saved <b>on this phone only</b>, and no images were made at any point.</div></div>
+
+            <div class="spacer"></div>
+            <button class="btn btn-primary" data-go="today">See how today's going</button>
+          </section>
+
+          <!-- 17 TODAY -->
+          <section class="scr stack g-md" data-scr="today">
+            <div class="stack g-xs">
+              <div class="lbl">Wednesday</div>
+              <h2>Three of four goals done</h2>
+            </div>
+
+            <div class="goalring">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="tr" cx="50" cy="50" r="42"/>
+                <circle class="fl" cx="50" cy="50" r="42" stroke-dasharray="263.9" stroke-dashoffset="66"/>
+              </svg>
+              <div class="center">
+                <div class="big tnum">3h 12m</div>
+                <div class="of">of 3h 45m</div>
+              </div>
+            </div>
+
+            <div class="streak">
+              <span class="dots"><i></i><i></i><i></i><i></i><i class="miss"></i><i></i><i></i></span>
+              <span>Seven days running, one goal to go</span>
+            </div>
+
+            <div class="statgrid">
+              <div class="stat"><span class="v tnum">4</span><span class="k">sittings</span></div>
+              <div class="stat"><span class="v tnum">11m</span><span class="k">elsewhere</span></div>
+              <div class="stat"><span class="v tnum">22m</span><span class="k">best run</span></div>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">Still on the list</div>
+              <div class="goal-item">
+                <div class="tick"></div>
+                <div class="body">
+                  <div class="ttl">Sketch app onboarding</div>
+                  <div class="pbar"><i style="width:0"></i></div>
+                  <div class="meta"><span>60m planned</span><span>·</span><span class="carried">moved twice</span></div>
+                </div>
+                <div class="time">60m</div>
+              </div>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">This week</div>
+              <div class="chart" id="chart"></div>
+            </div>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="framing">Start the last one</button>
+              <button class="btn btn-ghost" data-go="apps">See where the time went <i data-ico="chevron"></i></button>
+            </div>
+          </section>
+
+          <!-- 18 APP REPORT -->
+          <section class="scr stack g-md" data-scr="apps">
+            <div class="stack g-xs">
+              <div class="lbl">This week, during focus sessions only</div>
+              <h2>1h 04m slipped into other apps</h2>
+              <p>That's 18% of the time you meant to be working, which is roughly one whole goal you didn't get
+                to finish.</p>
+            </div>
+
+            <div class="card-d">
+              <div class="lbl">The usual suspects</div>
+              <div class="app-row"><div class="app-ico" style="background:#D97BA0">I</div>
+                <div class="nm"><b>Instagram</b><div class="bar"><i style="width:100%;background:#D97BA0"></i></div></div><span class="amt">34m</span></div>
+              <div class="app-row"><div class="app-ico" style="background:#E5847B">Y</div>
+                <div class="nm"><b>YouTube</b><div class="bar"><i style="width:44%;background:#E5847B"></i></div></div><span class="amt">15m</span></div>
+              <div class="app-row"><div class="app-ico" style="background:#6FA8DC">M</div>
+                <div class="nm"><b>Messages</b><div class="bar"><i style="width:26%;background:#6FA8DC"></i></div></div><span class="amt">9m</span></div>
+              <div class="app-row"><div class="app-ico" style="background:#7FC59B">W</div>
+                <div class="nm"><b>WhatsApp</b><div class="bar"><i style="width:18%;background:#7FC59B"></i></div></div><span class="amt">6m</span></div>
+            </div>
+
+            <div class="banner warn">
+              <span class="k"><i data-ico="alert"></i></span>
+              <div><b>Instagram costs you most on the onboarding sketches.</b> That's also the goal you've moved
+                twice now. The two are probably related.</div>
+            </div>
+
+            <p class="fineprint">Only counted while a session is actually running. Focus Owl never looks at your
+              app use outside one, and none of this leaves your phone.</p>
+
+            <div class="spacer"></div>
+            <button class="btn btn-ghost" data-go="today"><i data-ico="arrowleft"></i> Back to today</button>
+          </section>
+
+          <!-- 19 USAGE ACCESS -->
+          <section class="scr stack g-md" data-scr="usageaccess">
+            <div class="lbl">Optional, and off unless you say so</div>
+            <h2>Want to know which app pulled you away?</h2>
+            <p>As things stand, Focus Owl can tell you that you left. Turn this on and it can tell you it was
+              Instagram, and that it cost you the chapter.</p>
+
+            <div class="card-d">
+              <div class="lbl">If you switch it on</div>
+              <div class="disc-row yes"><span class="k"><i data-ico="check"></i></span><span class="tx">We check which apps were open <b>while a session is running</b></span></div>
+              <div class="disc-row yes"><span class="k"><i data-ico="check"></i></span><span class="tx">Names and durations are kept on this phone</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">We never look outside a session</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">We never see messages, notifications, or anything inside those apps</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">It still can't be uploaded, there's no internet permission</span></div>
+            </div>
+
+            <div class="banner warn">
+              <span class="k"><i data-ico="alert"></i></span>
+              <div>Android doesn't let apps ask for this in a pop up. Tapping below takes you to
+                <b>Settings, then Special app access, then Usage access</b>, where you switch Focus Owl on
+                yourself.</div>
+            </div>
+
+            <div class="spacer"></div>
+            <div class="stack g-sm">
+              <button class="btn btn-primary" data-go="usagesettings">Take me there</button>
+              <button class="btn btn-ghost" data-go="today">Skip it, I don't need app names</button>
+            </div>
+          </section>
+
+          <section class="scr" data-scr="usagesettings" style="padding:0">
+            <div class="sys-settings">
+              <div class="sys-bar">Usage access<small>Settings › Apps › Special app access</small></div>
+              <div style="flex:1;overflow:auto">
+                <div class="sys-item hi"><div class="app-ico" style="background:var(--gold)">F</div>
+                  <span class="t">Focus Owl</span><button class="toggle" aria-pressed="false" aria-label="Usage access for Focus Owl"></button></div>
+                <div class="sys-item"><div class="app-ico" style="background:#4E5764">D</div><span class="t">Digital Wellbeing</span>
+                  <button class="toggle" aria-pressed="true" aria-label="Usage access for Digital Wellbeing"></button></div>
+                <div class="sys-item"><div class="app-ico" style="background:#4E5764">P</div><span class="t">Play Store</span>
+                  <button class="toggle" aria-pressed="true" aria-label="Usage access for Play Store"></button></div>
+              </div>
+              <div style="padding:1rem 1.15rem;border-top:1px solid #1F2630">
+                <button class="btn btn-ghost" data-go="apps"><i data-ico="arrowleft"></i> Back to Focus Owl</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- 20 SETTINGS -->
+          <section class="scr stack g-md" data-scr="settings">
+            <h2>Settings</h2>
+
+            <div class="stack g-xs">
+              <div class="lbl">Goals</div>
+              <div class="stack">
+                <div class="set-row"><div><div class="t">Warn me before time's up</div><div class="s">One quiet chime, nothing more</div></div><span class="val">5 min</span></div>
+                <div class="set-row"><div><div class="t">Ask how it went at the end</div><div class="s">Switch off and goals just keep counting</div></div><button class="toggle" aria-pressed="true" aria-label="Goal check in"></button></div>
+                <div class="set-row"><div><div class="t">Carry unfinished goals over</div></div><button class="toggle" aria-pressed="true" aria-label="Carry over"></button></div>
+                <div class="set-row"><div><div class="t">Suggest better estimates</div><div class="s">Based on how often things run long</div></div><button class="toggle" aria-pressed="true" aria-label="Estimate suggestions"></button></div>
+              </div>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">Nudges</div>
+              <div class="stack">
+                <div class="set-row"><div><div class="t">When I look away</div><div class="s">A soft chime once the grace period is up</div></div><button class="toggle" aria-pressed="true" aria-label="Look away alert"></button></div>
+                <div class="set-row"><div><div class="t">When I open another app</div><div class="s">Says which one, and what's left on the goal</div></div><button class="toggle" aria-pressed="true" aria-label="Other app alert"></button></div>
+                <div class="set-row"><div><div class="t">Keep nudging if I stay away</div><div class="s">A buzz at one minute, a sound at three</div></div><button class="toggle" aria-pressed="false" aria-label="Escalating alerts"></button></div>
+                <div class="set-row"><div><div class="t">End the session after</div></div><span class="val">8 min</span></div>
+              </div>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">Sounds</div>
+              <div class="stack">
+                <div class="set-row"><div><div class="t">Play sounds</div><div class="s">Each alert has its own tone, so you can tell them apart without looking</div></div><button class="toggle" id="soundToggle" aria-pressed="true" aria-label="Play sounds"></button></div>
+              </div>
+              <div class="card-d" style="gap:0" id="soundList"></div>
+              <p class="fineprint">Tap any of these to hear it. On a real phone they follow your Do Not Disturb
+                setting, and nothing plays outside a running session.</p>
+            </div>
+
+            <div class="stack g-xs">
+              <div class="lbl">The camera</div>
+              <div class="stack">
+                <div class="set-row"><div><div class="t">Grace period</div><div class="s">How long you can glance away before the clock pauses</div></div><span class="val" id="graceVal">15s</span></div>
+                <div style="padding:.2rem 0 .85rem"><input type="range" min="5" max="60" step="5" value="15" id="graceRange" aria-label="Grace period"></div>
+                <div class="set-row"><div><div class="t">Show the camera preview</div></div><button class="toggle" aria-pressed="true" aria-label="Show preview"></button></div>
+                <div class="set-row"><div><div class="t">Dim the screen while working</div></div><button class="toggle" aria-pressed="true" aria-label="Dim screen"></button></div>
+              </div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="btn btn-ghost" data-go="privacy">Your data <i data-ico="chevron"></i></button>
+          </section>
+
+          <!-- 21 PRIVACY -->
+          <section class="scr stack g-md" data-scr="privacy">
+            <h2>Your data</h2>
+            <div class="banner ok"><span class="k"><i data-ico="shield"></i></span>
+              <div><b>This app has no internet permission.</b> It genuinely cannot send your information
+                anywhere, by design. Have a look in Android's app info screen if you'd like to check.</div></div>
+
+            <div class="card-d">
+              <div class="lbl">Kept on this phone</div>
+              <div class="disc-row"><span class="k"><i data-ico="dot"></i></span><span class="tx">Your goals, their time budgets, steps and notes</span></div>
+              <div class="disc-row"><span class="k"><i data-ico="dot"></i></span><span class="tx">When your sessions started and ended</span></div>
+              <div class="disc-row"><span class="k"><i data-ico="dot"></i></span><span class="tx">Which apps you opened during a session</span></div>
+              <div class="disc-row"><span class="k"><i data-ico="dot"></i></span><span class="tx">Your settings</span></div>
+            </div>
+
+            <div class="card-d">
+              <div class="lbl">Never kept, anywhere</div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">Photos or video</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">Face scans, or anything that could identify you</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">Anything from inside your other apps</span></div>
+              <div class="disc-row no"><span class="k"><i data-ico="x"></i></span><span class="tx">Your name, your email, any account at all</span></div>
+            </div>
+
+            <div class="stack">
+              <div class="set-row"><div class="t">Usage access</div><span class="val" style="color:var(--jade)">On</span></div>
+              <div class="set-row"><div class="t">Privacy policy</div><span class="val"><i data-ico="chevron"></i></span></div>
+              <div class="set-row"><div class="t">Version</div><span class="val">1.0.0</span></div>
+            </div>
+
+            <div class="spacer"></div>
+            <button class="btn btn-danger"><i data-ico="trash"></i> Delete everything</button>
+            <p class="fineprint">Wipes every goal, session and app record on this phone. There's no undo.</p>
+          </section>
+
+        </div>
+      </div>
+      <p class="caption" id="caption">01 · Welcome</p>
+
+      <div class="card" style="width:360px;max-width:100%">
+        <h4>The mark, at real sizes</h4>
+        <div class="icon-row">
+          <figure><span class="appicon" style="width:88px;height:88px" id="ic1"></span><figcaption>512px store</figcaption></figure>
+          <figure><span class="appicon" style="width:56px;height:56px" id="ic2"></span><figcaption>launcher</figcaption></figure>
+          <figure><span class="appicon" style="width:36px;height:36px" id="ic3"></span><figcaption>notification</figcaption></figure>
+        </div>
+        <p>Brows sweeping out wide, two ring eyes, a beak below. The rings are the same shape as the session
+          dial, so the logo and the main screen speak one language.</p>
+        <p style="font-size:.79rem">It holds up small because the silhouette is only four shapes. At 36px the
+          brows still read as an owl even once the pupils close up.</p>
+      </div>
+    </div>
+
+    <!-- ===================== PANEL ===================== -->
+    <aside class="panel">
+
+      <div class="card">
+        <h4>About the logo</h4>
+        <p>Your reference is a watermarked stock logo, so I drew an original using the same idea rather than
+          copying it. Treat the concept as settled and get a designer to draw the final letterforms,
+          especially the wordmark, which is a system font standing in for now.</p>
+      </div>
+
+      <div class="card">
+        <h4>Standing out on a crowded shelf</h4>
+        <p>Worth knowing what you're up against, since the name is now settled. <strong>Forest</strong> has
+          over six million downloads, and Focus Plant, Focus Bear, Focus Tree and Study Bunny all sit nearby.</p>
+        <p style="font-size:.79rem">Two things that will do most of the work: an icon that looks nothing like
+          a tree or a bear, which this one manages, and a store listing that leads with the camera. Nobody
+          else on that shelf can say "it knows whether you're actually at your desk", so say it first.</p>
+      </div>
+
+      <div class="card">
+        <h4>Turn your speakers on</h4>
+        <p>Ten different tones, one per alert, all synthesised in the browser so there are no audio files
+          involved. Head to <strong>20 · Settings</strong> and tap any of them to hear it on its own.</p>
+        <p style="font-size:.79rem">They also fire where they would in real life: ticking a step, the clock
+          running out, finishing a goal, drifting away from your desk.</p>
+        <div class="sim-btns">
+          <button class="sim" id="muteBtn" aria-pressed="true">Sound is on</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>Screen 04 works properly now</h4>
+        <p><strong>Tap any goal</strong> to switch to it. The whole app follows: the dial re-targets, the
+          checklist swaps to that goal's steps, and the button at the bottom changes to match.</p>
+        <p style="font-size:.79rem"><strong>Tap the circle</strong> to tick a goal off (or reopen a finished
+          one), and the totals at the top recalculate. <strong>Tap the pencil</strong> to open its plan.
+          <strong>Add something</strong> makes a fresh goal and drops you straight into naming it.</p>
+        <p style="font-size:.79rem">Try "Sketch app onboarding". It has no steps at all, so the pace forecast
+          honestly says it has nothing to go on.</p>
+      </div>
+
+      <div class="card">
+        <h4>Tick things off from screen 07</h4>
+        <p>Your steps sit under the dial on the session screen, so you can check one off without going
+          anywhere. The count and the pace tag next to it update as you go.</p>
+        <p style="font-size:.79rem">Tick everything and the app jumps to <strong>09 · Done early</strong> and
+          offers to close the goal out. Screen 08 is still there for the full picture.</p>
+      </div>
+
+      <div class="card">
+        <h4>Drive the session</h4>
+        <p>The dial counts down the goal's remaining time. Flip the signal and watch the whole screen change
+          temperature.</p>
+        <div class="sim-btns">
+          <button class="sim" id="simHere" aria-pressed="true">At my desk</button>
+          <button class="sim" id="simAway" aria-pressed="false">Looked away</button>
+          <button class="sim" id="simApp" aria-pressed="false">Other app</button>
+        </div>
+        <p style="font-size:.79rem">The goal clock keeps running even while you're away, because that's what a
+          deadline does. Only your focused total pauses.</p>
+      </div>
+
+      <div class="card">
+        <h4>What changed in this pass</h4>
+        <ul>
+          <li><strong>Checklist on the session screen</strong>, tappable, with a live count and pace tag.</li>
+          <li><strong>Warmer palette.</strong> Champagne gold instead of flat amber, jade for anything
+            finished, a soft coral for trouble, and slate blue when you've drifted. Deeper, cooler black
+            underneath so the gold has something to sit against.</li>
+          <li><strong>Properly drawn icons</strong> throughout, one consistent stroke weight, instead of the
+            text symbols that were standing in before.</li>
+          <li><strong>Every em dash is gone</strong> and the copy has been rewritten to sound like a person.
+            "How did you get on?" rather than "Did you finish it?"</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h4>Still worth arguing about</h4>
+        <ul>
+          <li><strong>The goal clock doesn't pause when you're distracted.</strong> Your focused total does.
+            This is the call I'd most expect you to push back on.</li>
+          <li><strong>Only you can say a thing is finished.</strong> The app asks and says so plainly, rather
+            than guessing from your checklist.</li>
+          <li><strong>Moving a goal doesn't break your streak.</strong> The streak counts days you showed up,
+            not days you were perfect.</li>
+        </ul>
+      </div>
+
+    </aside>
+  </div>
+
+  <section class="mindmap">
+    <div class="mm-head">
+      <h2>The whole app, on one page</h2>
+      <p>Seven branches, twenty-one screens hanging off them. Wherever the phone is right now lights up on the
+        map, and every node is tappable, so you can navigate from here too. On a wide screen it fans out from
+        the centre; on a narrow one it stacks, because a radial map on a phone is a map you cannot read.</p>
+    </div>
+    <div class="mm-scroll">
+      <div class="mm-canvas" id="mmCanvas"></div>
+    </div>
+    <div class="mm-legend" id="mmLegend"></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  /* ---------- icon set: one stroke weight, rounded joins ---------- */
+  var P = { fill:'none', stroke:'currentColor', w:'1.7' };
+  var ICONS = {
+    eye:       '<path d="M2 12s3.6-6.6 10-6.6S22 12 22 12s-3.6 6.6-10 6.6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    /* the brand owl, simplified for 24px: brows, ring eyes, beak */
+    owl:       '<path d="M12 10.4C10.1 7.6 6.5 5.5 2.2 5.7c3.6.7 7 2.9 9.4 6.2z" fill="currentColor" stroke="none"/>' +
+               '<path d="M12 10.4c1.9-2.8 5.5-4.9 9.8-4.7-3.6.7-7 2.9-9.4 6.2z" fill="currentColor" stroke="none"/>' +
+               '<circle cx="8.6" cy="13.2" r="3.1" stroke-width="1.9"/><circle cx="15.4" cy="13.2" r="3.1" stroke-width="1.9"/>' +
+               '<circle cx="8.6" cy="13.2" r="1.05" fill="currentColor" stroke="none"/>' +
+               '<circle cx="15.4" cy="13.2" r="1.05" fill="currentColor" stroke="none"/>' +
+               '<path d="M12 21.4 10.5 17.5h3z" fill="currentColor" stroke="none"/>',
+    eyeoff:    '<path d="M3 3l18 18"/><path d="M10.6 6.1A9.9 9.9 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.3 4"/><path d="M6.6 7.8A16.7 16.7 0 0 0 2 12s3.6 6 10 6a9.6 9.6 0 0 0 4.2-.9"/><path d="M9.9 10a3 3 0 0 0 4.2 4.2"/>',
+    camera:    '<path d="M14.6 4.5H9.4L8.1 6.6H5a2 2 0 0 0-2 2v8.4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.6a2 2 0 0 0-2-2h-3.1z"/><circle cx="12" cy="12.8" r="3.2"/>',
+    shield:    '<path d="M12 3l7.5 3v5.9c0 4.6-3.2 7.9-7.5 9.1-4.3-1.2-7.5-4.5-7.5-9.1V6z"/><path d="M9.2 11.9l2 2 3.6-3.7"/>',
+    clock:     '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.2V12l3.1 1.9"/>',
+    check:     '<path d="M20 6.5L9.4 17.5 4 12.2"/>',
+    x:         '<path d="M18 6L6 18M6 6l12 12"/>',
+    plus:      '<path d="M12 5.2v13.6M5.2 12h13.6"/>',
+    minus:     '<path d="M5.2 12h13.6"/>',
+    chevron:   '<path d="M9.2 5.6L15.6 12l-6.4 6.4"/>',
+    arrowright:'<path d="M4.5 12h15M13 5.5l6.5 6.5L13 18.5"/>',
+    arrowleft: '<path d="M19.5 12h-15M11 5.5L4.5 12 11 18.5"/>',
+    alert:     '<circle cx="12" cy="12" r="8.6"/><path d="M12 7.8v4.9"/><circle cx="12" cy="16.1" r=".9" fill="currentColor" stroke="none"/>',
+    rotate:    '<path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 4.2v4.6h-4.6"/>',
+    trash:     '<path d="M4.2 6.6h15.6"/><path d="M9.4 6.6V4.8h5.2v1.8"/><path d="M6.4 6.6l.9 12.6h9.4l.9-12.6"/>',
+    listcheck: '<path d="M10 6.6h10M10 12h10M10 17.4h10"/><path d="M3.6 6.4l1.2 1.2 2.1-2.3M3.6 11.8l1.2 1.2 2.1-2.3M3.6 17.2l1.2 1.2 2.1-2.3"/>',
+    layers:    '<path d="M12 3.4l8.4 4.4-8.4 4.4-8.4-4.4z"/><path d="M3.6 12.3l8.4 4.4 8.4-4.4"/><path d="M3.6 16.6l8.4 4.4 8.4-4.4"/>',
+    dot:       '<circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/>',
+    pencil:    '<path d="M4 20.1h4.2L20 8.3a2.1 2.1 0 0 0-3-3L5.2 17.1z"/><path d="M14.6 6.6l2.8 2.8"/>',
+    play:      '<path d="M8.4 5.6l10 6.4-10 6.4z"/>',
+    bell:      '<path d="M6.4 10.2a5.6 5.6 0 0 1 11.2 0c0 4.4 1.8 5.9 1.8 5.9H4.6s1.8-1.5 1.8-5.9z"/><path d="M10.2 19.2a2 2 0 0 0 3.6 0"/>'
+  };
+  function drawIcons(root) {
+    (root || document).querySelectorAll('[data-ico]').forEach(function (el) {
+      if (el.firstChild) return;
+      var g = ICONS[el.dataset.ico];
+      if (!g) return;
+      el.classList.add('ico');
+      el.innerHTML = '<svg viewBox="0 0 24 24" fill="' + P.fill + '" stroke="' + P.stroke +
+                     '" stroke-width="' + P.w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                     g + '</svg>';
+    });
+  }
+  drawIcons();
+
+  /* ---------- sound ----------
+     Every tone is synthesised on the spot, so there are no audio files to ship
+     and nothing to load. Soft sines through a lowpass, short envelopes, so they
+     sit under the room rather than cutting across it. */
+  var actx = null, soundOn = true;
+  function ac() {
+    if (!actx) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      actx = new C();
+      actx.master = actx.createGain();
+      actx.master.gain.value = 0.9;
+      var lp = actx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 5200; lp.Q.value = 0.6;
+      actx.master.connect(lp); lp.connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  /* note = [frequency, start offset, length, waveform, level] */
+  var SOUNDS = {
+    start:    { label:'You start a session',      hint:'rises',   notes:[[523.25,0,.20],[783.99,.09,.34]] },
+    tick:     { label:'You tick a step off',      hint:'blip',    notes:[[1174.7,0,.09,'triangle',.16],[1567.98,.05,.12,'triangle',.10]] },
+    drift:    { label:'You looked away',          hint:'falls',   notes:[[440,0,.20],[329.63,.13,.34]] },
+    leftapp:  { label:'You opened another app',   hint:'knocks',  notes:[[587.33,0,.13],[587.33,.16,.13],[440,.32,.34]] },
+    nudge1:   { label:'Still away after a minute',hint:'buzz',    notes:[[493.88,0,.11],[493.88,.15,.11],[493.88,.3,.16]] },
+    nudge2:   { label:'Still away after three',   hint:'urgent',  notes:[[659.25,0,.13],[554.37,.14,.13],[440,.28,.4]] },
+    fiveleft: { label:'Five minutes left',        hint:'bell',    notes:[[880,0,.85,'triangle',.15],[1318.5,.02,.5,'sine',.06]] },
+    timesup:  { label:"Time's up",                hint:'chord',   notes:[[659.25,0,.45],[523.25,.06,.6],[392,.12,.9]] },
+    complete: { label:'You finish a goal',        hint:'fanfare', notes:[[523.25,0,.16],[659.25,.1,.16],[783.99,.2,.16],[1046.5,.3,.7]] },
+    early:    { label:'All steps done early',     hint:'sparkle', notes:[[783.99,0,.13],[1046.5,.09,.13],[1318.5,.18,.5,'triangle',.14]] }
+  };
+
+  function playSound(key) {
+    if (!soundOn) return;
+    var def = SOUNDS[key]; if (!def) return;
+    var ctx = ac(); if (!ctx) return;
+    var t0 = ctx.currentTime + 0.015;
+    def.notes.forEach(function (n) {
+      var freq = n[0], off = n[1], dur = n[2], type = n[3] || 'sine', lvl = n[4] == null ? 0.20 : n[4];
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0 + off);
+      o.connect(g); g.connect(ctx.master);
+      g.gain.setValueAtTime(0.0001, t0 + off);
+      g.gain.exponentialRampToValueAtTime(lv(lvl), t0 + off + 0.016);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + off + dur);
+      o.start(t0 + off); o.stop(t0 + off + dur + 0.05);
+    });
+    flashSound(key);
+  }
+  function lv(x) { return Math.max(x, 0.0002); }
+
+  var phone = document.getElementById('phone');
+  var caption = document.getElementById('caption');
+  var chips = [].slice.call(document.querySelectorAll('.chip'));
+  var flowNodes = [];   /* filled once the mind map is built */
+  var screens = [].slice.call(document.querySelectorAll('.viewport > .scr'));
+
+  var NAMES = {
+    welcome:'01 · Welcome', disclosure:'02 · About the camera', permission:'03 · Camera permission',
+    goalq:"04 · Today's goals", newgoal:'05 · Plan the work', framing:'06 · Get set up',
+    session:'07 · Working, with your steps', checklist:'08 · Checklist and pace', early:'09 · Done early',
+    nearly:'10 · Five minutes left', nudge:'11 · A nudge', backon:'12 · Back on track',
+    checkpoint:"13 · Time's up, how did you get on?", congrats:'14 · Goal finished',
+    notdone:'15 · Not quite done', summary:'16 · Session summary', today:'17 · How today went',
+    apps:'18 · Where the time went', usageaccess:'19 · Usage access', usagesettings:'19 · Android settings',
+    settings:'20 · Settings', privacy:'21 · Your data'
+  };
+  var CAM_ON = { framing:1, session:1, nearly:1, checklist:1 };
+  /* arriving at these screens is the moment the sound would fire on a real phone */
+  var SCREEN_SOUND = { nearly:'fiveleft', checkpoint:'timesup', congrats:'complete', early:'early', nudge:'leftapp' };
+  var current = 'welcome';
+
+  /* Highlights the current screen in the mind map. Kept out of show() because
+     the map is rebuilt whenever the layout switches, and the new nodes need
+     the same treatment without replaying sounds or ticking the clock. */
+  function paintFlow() {
+    flowNodes.forEach(function (n) {
+      if (n.dataset.go === current) {
+        n.setAttribute('aria-current', 'true');
+        n.style.background = n.dataset.color;
+        n.style.borderColor = n.dataset.color;
+      } else {
+        n.removeAttribute('aria-current');
+        n.style.background = '';
+        n.style.borderColor = '';
+      }
+    });
+  }
+
+  function show(id) {
+    if (!NAMES[id]) return;
+    if (id === 'session' && current === 'framing') playSound('start');
+    if (SCREEN_SOUND[id]) playSound(SCREEN_SOUND[id]);
+    current = id;
+    screens.forEach(function (s) { s.classList.toggle('active', s.dataset.scr === id); });
+    chips.forEach(function (c) { c.setAttribute('aria-selected', String(c.dataset.go === id)); });
+    paintFlow();
+    caption.textContent = NAMES[id];
+    phone.dataset.cam = CAM_ON[id] ? 'on' : 'off';
+    phone.dataset.warn = (id === 'nearly') ? '1' : '0';
+    if (id === 'session' || id === 'checklist') startTick(); else stopTick();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go]');
+    if (t) show(t.dataset.go);
+  });
+
+  /* ---------- today's goals; each carries its own steps and spent time ---------- */
+  var nextId = 5;
+  var GOALS = [
+    { id:1, title:'Reply to client emails', targetMin:30, spentSec:28*60, done:true, carried:0, steps:[
+        { t:'Skim the overnight backlog', est:10, done:true },
+        { t:'Answer the three urgent ones', est:20, done:true }
+    ]},
+    { id:2, title:'Finish chapter 3 draft', targetMin:90, spentSec:78*60+18, done:false, carried:0, steps:[
+        { t:'Outline the three sections',      est:15, done:true  },
+        { t:'Write the opening argument',      est:20, done:true  },
+        { t:'Pull quotes from the interviews', est:15, done:true  },
+        { t:'Draft the counter argument',      est:25, done:false },
+        { t:'Read it through and cut',         est:15, done:false }
+    ]},
+    { id:3, title:'Review Q3 numbers', targetMin:45, spentSec:0, done:false, carried:0, steps:[
+        { t:'Pull the figures together', est:15, done:false },
+        { t:'Compare against the forecast', est:20, done:false },
+        { t:'Write a couple of lines of comment', est:10, done:false }
+    ]},
+    { id:4, title:'Sketch app onboarding', targetMin:60, spentSec:0, done:false, carried:2, steps:[] }
+  ];
+  var activeId = 2;
+  function A() {
+    for (var i = 0; i < GOALS.length; i++) if (GOALS[i].id === activeId) return GOALS[i];
+    return GOALS[0];
+  }
+  function S() { return A().steps; }
+
+  /* ---------- session clock ---------- */
+  var timer = null;
+  var focusedS = 42 * 60, elapsedS = 44 * 60 + 40, offAppS = 64;
+  var GRACE = 15, graceLeft = GRACE;
+  var mode = 'here';
+
+  var clock = document.getElementById('clock');
+  var dial = document.getElementById('dialFill');
+  var mSpent = document.getElementById('mSpent');
+  var mPct = document.getElementById('mPct');
+  var mOff = document.getElementById('mOff');
+  var gNote = document.getElementById('graceNote');
+  var pTxt = document.getElementById('presenceTxt');
+  var CIRC = 2 * Math.PI * 44;
+
+  function ms(s) { var m = Math.floor(s / 60), x = s % 60; return m + ':' + (x < 10 ? '0' : '') + x; }
+  function mmss(s) { var m = Math.floor(s / 60), x = s % 60; return (m < 10 ? '0' : '') + m + ':' + (x < 10 ? '0' : '') + x; }
+  function hm(mins) {
+    var h = Math.floor(mins / 60), m = Math.round(mins % 60);
+    return h ? (h + 'h' + (m ? ' ' + m + 'm' : '')) : (m + 'm');
+  }
+
+  function paint() {
+    var g = A(), target = g.targetMin * 60;
+    var left = Math.max(target - g.spentSec, 0);
+    clock.textContent = mmss(left);
+    mSpent.textContent = Math.floor(g.spentSec / 60) + 'm';
+    mPct.textContent = Math.round(focusedS / Math.max(elapsedS, 1) * 100) + '%';
+    mOff.textContent = ms(offAppS);
+    dial.style.strokeDashoffset = String(CIRC * (1 - Math.min(g.spentSec / target, 1)));
+    if (current !== 'nearly') phone.dataset.warn = (left <= 300 && left > 0) ? '1' : '0';
+
+    var st = phone.dataset.state;
+    if (st === 'focused')  { pTxt.textContent = 'Eyes on you';       gNote.textContent = ''; }
+    if (st === 'drifting') { pTxt.textContent = 'Lost sight of you'; gNote.textContent = 'Your focus clock has paused. Back within ' + graceLeft + 's and the run stays intact.'; }
+    if (st === 'paused')   { pTxt.textContent = 'You wandered off';  gNote.textContent = 'That run has closed, though the deadline is still moving.'; }
+    if (st === 'offapp')   { pTxt.textContent = 'In another app';   gNote.textContent = ms(offAppS) + ' in Instagram, and it comes straight off this goal.'; }
+
+    document.querySelectorAll('.js-gleft').forEach(function (e) { e.textContent = Math.ceil(left / 60) + ' minutes'; });
+    paintChecklist();
+    if (left === 0 && (current === 'session' || current === 'checklist')) show('checkpoint');
+  }
+
+  function tick() {
+    elapsedS++;
+    A().spentSec++;                 // the deadline keeps moving whatever you're doing
+    if (mode === 'here') {
+      if (phone.dataset.state !== 'focused') { phone.dataset.state = 'focused'; graceLeft = GRACE; }
+      focusedS++;
+    } else if (mode === 'app') {
+      phone.dataset.state = 'offapp'; offAppS++;
+    } else if (phone.dataset.state === 'drifting') {
+      graceLeft--;
+      if (graceLeft <= 0) { phone.dataset.state = 'paused'; playSound('drift'); }
+    }
+    paint();
+  }
+  function startTick() { if (!timer) timer = setInterval(tick, 1000); paint(); }
+  function stopTick() { if (timer) { clearInterval(timer); timer = null; } }
+
+  /* ---------- checklist + pace ---------- */
+  var clList = document.getElementById('clList');
+  var cmpList = document.getElementById('cmpList');
+  var sessList = document.getElementById('sessList');
+  var clDonut = document.getElementById('clDonut'), DCIRC = 2 * Math.PI * 42;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c];
+    });
+  }
+
+  function forecast() {
+    var g = A(), steps = g.steps;
+    var total = steps.length;
+    var done = steps.filter(function (s) { return s.done; }).length;
+    var pStep = total ? done / total : 0;
+    var pTime = Math.min(g.spentSec / (g.targetMin * 60), 1.6);
+    var out = { done:done, total:total, pStep:pStep, pTime:pTime };
+
+    if (!total) {
+      out.v = 'none'; out.icon = 'dot'; out.title = 'No steps on this one';
+      out.body = 'Add a few and Focus Owl can tell you whether the work will fit the time.';
+      return out;
+    }
+    if (done === total) {
+      out.v = 'done'; out.icon = 'check'; out.title = 'Every step ticked';
+      out.body = 'You used ' + hm(g.spentSec / 60) + ' of the ' + hm(g.targetMin) + ' you set aside.';
+      return out;
+    }
+    if (!done) {
+      out.v = 'none'; out.icon = 'dot'; out.title = 'Nothing to go on yet';
+      out.body = 'Tick your first step and Focus Owl can start telling you whether this will fit.';
+      return out;
+    }
+    var projMin = (g.spentSec / 60) / pStep;
+    var ratio = projMin / g.targetMin;
+    var diff = Math.abs(projMin - g.targetMin);
+
+    if (ratio <= 0.85) {
+      out.v = 'ahead'; out.icon = 'check'; out.title = 'Comfortably ahead';
+      out.body = 'Keep this up and you should finish around ' + hm(diff) + ' early.';
+    } else if (ratio <= 1.05) {
+      out.v = 'onpace'; out.icon = 'clock'; out.title = 'Right on pace';
+      out.body = 'Heading for about ' + hm(projMin) + ' against the ' + hm(g.targetMin) + ' you planned.';
+    } else if (ratio <= 1.3) {
+      out.v = 'tight'; out.icon = 'clock'; out.title = 'This is getting tight';
+      out.body = 'At this rate you need roughly ' + hm(projMin) + ', so about ' + hm(diff) + ' over.';
+    } else {
+      out.v = 'over'; out.icon = 'alert'; out.title = "This won't quite fit";
+      out.body = "At this pace you'd need around " + hm(projMin) + ', which is ' + hm(diff) +
+                 ' more than you set aside. Worth adding time or dropping a step.';
+    }
+    return out;
+  }
+
+  var TAGWORDS = { done:'all done', ahead:'ahead', onpace:'on pace', tight:'tight', over:'behind', none:'no data' };
+
+  function stepRow(s, cls, withEst) {
+    var b = document.createElement('button');
+    b.className = cls;
+    b.type = 'button';
+    b.setAttribute('aria-checked', String(s.done));
+    b.innerHTML = '<span class="box" data-ico="check"></span>' +
+                  '<span class="' + (cls === 'scheck' ? 't' : 'st') + '">' + esc(s.t) + '</span>' +
+                  (withEst ? '<span class="est">~' + s.est + 'm</span>' : '');
+    drawIcons(b);
+    b.addEventListener('click', function () {
+      s.done = !s.done;
+      if (s.done) playSound('tick');
+      renderSteps();
+      paintChecklist();
+      renderQueue();
+      if (S().length && S().every(function (x) { return x.done; })) show('early');
+    });
+    return b;
+  }
+
+  function renderSteps() {
+    var steps = S();
+    if (clList) { clList.innerHTML = ''; steps.forEach(function (s) { clList.appendChild(stepRow(s, 'sub-row', true)); }); }
+    if (sessList) {
+      sessList.innerHTML = '';
+      if (!steps.length) {
+        var e = document.createElement('p');
+        e.className = 'fineprint'; e.style.padding = '.3rem 0'; e.style.textAlign = 'left';
+        e.textContent = 'No steps on this goal yet.';
+        sessList.appendChild(e);
+      }
+      steps.forEach(function (s) { sessList.appendChild(stepRow(s, 'scheck', false)); });
+    }
+  }
+
+  function renderComposer() {
+    if (!cmpList) return;
+    cmpList.innerHTML = '';
+    S().forEach(function (s, i) {
+      var row = document.createElement('div');
+      row.className = 'cmp-row';
+
+      var inp = document.createElement('input');
+      inp.className = 'tin'; inp.value = s.t;
+      inp.setAttribute('aria-label', 'Step ' + (i + 1) + ' name');
+      inp.addEventListener('input', function () { s.t = inp.value; renderSteps(); });
+
+      var stepper = document.createElement('div');
+      stepper.className = 'stepper';
+      var minus = document.createElement('button');
+      minus.className = 'sbtn'; minus.type = 'button';
+      minus.innerHTML = '<span data-ico="minus"></span>';
+      minus.setAttribute('aria-label', 'Less time for this step');
+      var val = document.createElement('span');
+      val.className = 'sval'; val.textContent = s.est + 'm';
+      var plus = document.createElement('button');
+      plus.className = 'sbtn'; plus.type = 'button';
+      plus.innerHTML = '<span data-ico="plus"></span>';
+      plus.setAttribute('aria-label', 'More time for this step');
+      minus.disabled = s.est <= 5;
+      minus.addEventListener('click', function () {
+        s.est = Math.max(5, s.est - 5); val.textContent = s.est + 'm';
+        minus.disabled = s.est <= 5; renderSteps(); syncGoal();
+      });
+      plus.addEventListener('click', function () {
+        s.est = Math.min(240, s.est + 5); val.textContent = s.est + 'm';
+        minus.disabled = false; renderSteps(); syncGoal();
+      });
+      stepper.appendChild(minus); stepper.appendChild(val); stepper.appendChild(plus);
+
+      var del = document.createElement('button');
+      del.className = 'del'; del.type = 'button';
+      del.innerHTML = '<span data-ico="x"></span>';
+      del.setAttribute('aria-label', 'Remove this step');
+      del.addEventListener('click', function () {
+        S().splice(i, 1); renderComposer(); renderSteps(); syncGoal();
+      });
+
+      row.appendChild(inp); row.appendChild(stepper); row.appendChild(del);
+      cmpList.appendChild(row);
+      drawIcons(row);
+    });
+
+    if (!S().length) {
+      var empty = document.createElement('p');
+      empty.className = 'fineprint'; empty.style.padding = '.4rem 0';
+      empty.textContent = "No steps yet. Without them, all Focus Owl can tell you is that the clock ran out.";
+      cmpList.appendChild(empty);
+    }
+  }
+
+  function addStep(title) {
+    var t = String(title || '').trim();
+    if (!t) return false;
+    S().push({ t:t, est:15, done:false });
+    renderComposer(); renderSteps(); syncGoal();
+    return true;
+  }
+
+  /* ---------- today's queue ---------- */
+  var queueList = document.getElementById('queueList');
+
+  function selectGoal(id) {
+    activeId = id;
+    renderQueue(); renderComposer(); renderSteps(); syncGoal(); paint();
+  }
+
+  function renderQueue() {
+    if (!queueList) return;
+    queueList.innerHTML = '';
+
+    GOALS.forEach(function (g, idx) {
+      var target = g.targetMin * 60;
+      var pct = Math.min(g.spentSec / target, 1) * 100;
+      var leftMin = Math.max(Math.ceil((target - g.spentSec) / 60), 0);
+      var stepsDone = g.steps.filter(function (s) { return s.done; }).length;
+
+      var row = document.createElement('div');
+      row.className = 'goal-item' + (g.done ? ' done' : '') + (g.id === activeId && !g.done ? ' active' : '');
+
+      var tick = document.createElement('button');
+      tick.className = 'tick'; tick.type = 'button';
+      tick.innerHTML = '<span data-ico="check"></span>';
+      tick.setAttribute('aria-label', (g.done ? 'Reopen ' : 'Tick off ') + g.title);
+      tick.addEventListener('click', function (e) {
+        e.stopPropagation();
+        g.done = !g.done;
+        playSound(g.done ? 'complete' : 'tick');
+        if (g.done && g.id === activeId) {
+          var next = GOALS.filter(function (x) { return !x.done; })[0];
+          if (next) activeId = next.id;
+        }
+        renderQueue(); renderComposer(); renderSteps(); syncGoal(); paint();
+      });
+
+      var body = document.createElement('div');
+      body.className = 'body';
+      var meta = g.done
+        ? g.targetMin + 'm planned · ' + Math.round(g.spentSec / 60) + 'm used'
+        : g.targetMin + 'm planned' +
+          (g.steps.length ? ' · ' + stepsDone + ' of ' + g.steps.length + ' steps' : ' · no steps yet') +
+          (g.carried ? ' · <span class="carried">moved ' + (g.carried === 1 ? 'once' : 'twice') + '</span>' : '');
+      body.innerHTML =
+        '<div class="ttl">' + esc(g.title) + '</div>' +
+        '<div class="pbar"><i style="width:' + (g.done ? 100 : pct) + '%"></i></div>' +
+        '<div class="meta">' + meta + '</div>';
+
+      var rt = document.createElement('div');
+      rt.className = 'rt';
+      var time = document.createElement('div');
+      time.className = 'time';
+      if (g.done) time.textContent = 'done';
+      else if (!g.spentSec) time.textContent = g.targetMin + 'm';
+      else {
+        time.style.color = 'var(--gold)';
+        time.innerHTML = leftMin + 'm<br><span style="font-size:.6rem;color:var(--txt-3)">left</span>';
+      }
+      var edit = document.createElement('button');
+      edit.className = 'edit'; edit.type = 'button';
+      edit.innerHTML = '<span data-ico="pencil"></span>';
+      edit.setAttribute('aria-label', 'Edit ' + g.title);
+      edit.addEventListener('click', function (e) { e.stopPropagation(); selectGoal(g.id); show('newgoal'); });
+      rt.appendChild(time); rt.appendChild(edit);
+
+      row.addEventListener('click', function () { selectGoal(g.id); });
+
+      row.appendChild(tick); row.appendChild(body); row.appendChild(rt);
+      queueList.appendChild(row);
+      drawIcons(row);
+    });
+
+    var doneCount = GOALS.filter(function (g) { return g.done; }).length;
+    var plannedMin = GOALS.reduce(function (a, g) { return a + g.targetMin; }, 0);
+    var focusedMin = GOALS.reduce(function (a, g) { return a + g.spentSec / 60; }, 0);
+    document.getElementById('qDone').textContent = doneCount + ' of ' + GOALS.length;
+    document.getElementById('qPlanned').textContent = hm(plannedMin);
+    document.getElementById('qFocused').textContent = hm(focusedMin);
+
+    var cta = document.getElementById('qCta'), g2 = A();
+    var allDone = GOALS.every(function (x) { return x.done; });
+    if (allDone) {
+      cta.innerHTML = 'That\'s everything for today <span data-ico="check"></span>';
+      cta.dataset.go = 'today';
+    } else {
+      cta.innerHTML = (g2.done ? 'Work on "' : (g2.spentSec ? 'Carry on with "' : 'Start "')) +
+                      esc(g2.title) + '" <span data-ico="arrowright"></span>';
+      cta.dataset.go = 'framing';
+    }
+    drawIcons(cta);
+  }
+
+  function paintChecklist() {
+    var f = forecast();
+
+    if (sessList) {
+      document.getElementById('sessCount').textContent = f.done + ' of ' + f.total;
+      var st = document.getElementById('sessTag');
+      st.dataset.v = f.v; st.textContent = TAGWORDS[f.v];
+    }
+
+    document.getElementById('clPctBig').textContent = Math.round(f.pStep * 100) + '%';
+    document.getElementById('clDoneOf').textContent = f.done + ' of ' + f.total + ' steps';
+    clDonut.style.strokeDashoffset = String(DCIRC * (1 - f.pStep));
+    document.getElementById('barSteps').style.width = (f.pStep * 100) + '%';
+    document.getElementById('valSteps').textContent = Math.round(f.pStep * 100) + '%';
+    var bt = document.getElementById('barTime');
+    bt.style.width = Math.min(f.pTime, 1) * 100 + '%';
+    bt.style.background = f.pTime > f.pStep ? 'var(--coral)' : 'var(--gold)';
+    document.getElementById('valTime').textContent = Math.round(f.pTime * 100) + '%';
+
+    var v = document.getElementById('verdict');
+    v.dataset.v = f.v;
+    var vi = document.getElementById('vIcon');
+    vi.innerHTML = '<span data-ico="' + f.icon + '"></span>'; drawIcons(vi);
+    document.getElementById('vTitle').textContent = f.title;
+    document.getElementById('vBody').textContent = f.body;
+    document.getElementById('vActs').style.display = (f.v === 'over' || f.v === 'tight') ? 'flex' : 'none';
+  }
+
+  /* ---------- keeps every screen in step with the plan ---------- */
+  function syncGoal() {
+    var g = A(), mins = g.targetMin, steps = g.steps;
+
+    document.querySelectorAll('.js-gtitle').forEach(function (e) { e.textContent = g.title; });
+    document.querySelectorAll('.js-gplan').forEach(function (e) { e.textContent = String(mins); });
+    var gt = document.getElementById('gTitle');
+    if (gt && document.activeElement !== gt) gt.value = g.title;
+    document.querySelectorAll('.js-gidx').forEach(function (e) {
+      e.textContent = (GOALS.indexOf(g) + 1) + ' of ' + GOALS.length;
+    });
+    var bl = document.getElementById('budgetLbl'); if (bl) bl.textContent = hm(mins);
+    var bv = document.getElementById('budVal');    if (bv) bv.textContent = mins + 'm';
+    document.querySelectorAll('#budgetChips .tchip').forEach(function (c) {
+      c.setAttribute('aria-pressed', String(+c.dataset.min === mins));
+    });
+
+    var sc = document.getElementById('stepCount');
+    if (sc) sc.textContent = steps.length + (steps.length === 1 ? ' step' : ' steps');
+
+    var sum = steps.reduce(function (a, s) { return a + s.est; }, 0);
+    var sv = document.getElementById('sumVal'), sl = document.getElementById('sumLine');
+    if (sv) {
+      sv.textContent = hm(sum);
+      var fit = sum > mins * 1.05 ? 'over' : (sum < mins * 0.8 ? 'under' : 'ok');
+      sl.dataset.fit = fit;
+      sl.firstElementChild.textContent =
+        fit === 'over' ? 'Your steps overshoot by ' + (sum - mins) + 'm, adding up to' :
+        fit === 'under' ? 'Your steps only account for' : 'Steps add up to';
+      var ci = document.getElementById('cmpInsight');
+      if (ci) ci.innerHTML = fit === 'over'
+        ? "<b>Your steps need more time than you've allowed.</b> Either give the goal " + hm(sum) +
+          ", or drop one. Setting a budget you already know is too small is how goals end up moved twice."
+        : fit === 'under'
+        ? '<b>Your steps only come to ' + hm(sum) + ' of ' + hm(mins) + '.</b> Either there\'s work you ' +
+          "haven't written down, or there's slack in the budget. Slack is fine, just worth knowing it's there."
+        : "<b>Your steps match the budget nicely.</b> One thing worth knowing though: you've planned 3h 45m " +
+          "today and it's already 2pm. Going by the last month, your realistic ceiling for an afternoon is " +
+          "closer to 2h 20m.";
+    }
+    paintChecklist();
+  }
+
+  /* ---------- composer wiring ---------- */
+  var gTitle = document.getElementById('gTitle');
+  gTitle.addEventListener('input', function () {
+    A().title = gTitle.value.trim() || 'Untitled goal';
+    syncGoal(); renderQueue();
+  });
+  document.querySelectorAll('#budgetChips .tchip').forEach(function (c) {
+    c.addEventListener('click', function () { A().targetMin = +c.dataset.min; syncGoal(); renderQueue(); paint(); });
+  });
+  document.getElementById('budMinus').addEventListener('click', function () {
+    A().targetMin = Math.max(5, A().targetMin - 5); syncGoal(); renderQueue(); paint();
+  });
+  document.getElementById('budPlus').addEventListener('click', function () {
+    A().targetMin = Math.min(480, A().targetMin + 5); syncGoal(); renderQueue(); paint();
+  });
+
+  document.getElementById('addGoalBtn').addEventListener('click', function () {
+    GOALS.push({ id:nextId, title:'New goal', targetMin:30, spentSec:0, done:false, carried:0, steps:[] });
+    activeId = nextId; nextId++;
+    renderQueue(); renderComposer(); renderSteps(); syncGoal(); paint();
+    show('newgoal');
+    var t = document.getElementById('gTitle');
+    t.focus(); t.select();
+  });
+
+  function wireAdd(formId, inputId, btnId) {
+    var f = document.getElementById(formId), i = document.getElementById(inputId), b = document.getElementById(btnId);
+    if (!f) return;
+    i.addEventListener('input', function () { b.disabled = !i.value.trim(); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (addStep(i.value)) { i.value = ''; b.disabled = true; i.focus(); }
+    });
+  }
+  wireAdd('addForm', 'newStep', 'addBtn');
+  wireAdd('addForm2', 'newStep2', 'addBtn2');
+
+  /* ---------- presence simulation ---------- */
+  var bHere = document.getElementById('simHere'),
+      bAway = document.getElementById('simAway'),
+      bApp  = document.getElementById('simApp');
+
+  function setMode(m) {
+    mode = m;
+    bHere.setAttribute('aria-pressed', String(m === 'here'));
+    bAway.setAttribute('aria-pressed', String(m === 'away'));
+    bApp.setAttribute('aria-pressed', String(m === 'app'));
+    phone.dataset.face = (m === 'here') ? 'ok' : 'far';
+    if (m === 'here') { phone.dataset.state = 'focused'; graceLeft = GRACE; }
+    if (m === 'away' && phone.dataset.state !== 'paused') { phone.dataset.state = 'drifting'; graceLeft = GRACE; }
+    if (m === 'app') { phone.dataset.state = 'offapp'; }
+    if (m === 'app') show('nudge'); else if (current !== 'session') show('session');
+    paint();
+  }
+  bHere.addEventListener('click', function(){ setMode('here'); });
+  bAway.addEventListener('click', function(){ setMode('away'); });
+  bApp .addEventListener('click', function(){ setMode('app'); });
+
+  /* ---------- odds and ends ---------- */
+  var privBtn = document.getElementById('privToggle');
+  privBtn.addEventListener('click', function () {
+    var on = phone.dataset.preview === 'on';
+    phone.dataset.preview = on ? 'off' : 'on';
+    privBtn.textContent = on ? 'Show the camera preview' : 'Hide the camera preview';
+  });
+
+  document.querySelectorAll('.toggle').forEach(function (t) {
+    t.addEventListener('click', function () {
+      t.setAttribute('aria-pressed', t.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    });
+  });
+  var gr = document.getElementById('graceRange'), gv = document.getElementById('graceVal');
+  gr.addEventListener('input', function () { gv.textContent = gr.value + 's'; GRACE = +gr.value; });
+
+  /* ---------- sound previews in settings ---------- */
+  var soundList = document.getElementById('soundList');
+  var soundRows = {};
+  Object.keys(SOUNDS).forEach(function (key) {
+    var b = document.createElement('button');
+    b.className = 'snd-row'; b.type = 'button';
+    b.innerHTML = '<span class="play" data-ico="play"></span>' +
+                  '<span class="sn">' + SOUNDS[key].label + '</span>' +
+                  '<span class="sw">' + SOUNDS[key].hint + '</span>';
+    b.addEventListener('click', function () { playSound(key); });
+    soundList.appendChild(b);
+    drawIcons(b);
+    soundRows[key] = b;
+  });
+
+  function flashSound(key) {
+    var r = soundRows && soundRows[key];
+    if (!r) return;
+    r.classList.add('playing');
+    setTimeout(function () { r.classList.remove('playing'); }, 320);
+  }
+
+  var soundToggle = document.getElementById('soundToggle');
+  soundToggle.addEventListener('click', function () {
+    soundOn = soundToggle.getAttribute('aria-pressed') === 'true';
+    if (soundOn) playSound('tick');
+    syncSoundBtn();
+  });
+
+  var muteBtn = document.getElementById('muteBtn');
+  function syncSoundBtn() {
+    muteBtn.textContent = soundOn ? 'Sound is on' : 'Sound is off';
+    muteBtn.setAttribute('aria-pressed', String(soundOn));
+    soundToggle.setAttribute('aria-pressed', String(soundOn));
+  }
+  muteBtn.addEventListener('click', function () {
+    soundOn = !soundOn;
+    if (soundOn) playSound('tick');
+    syncSoundBtn();
+  });
+  syncSoundBtn();
+
+  var SEGS = [['seg',7],['gap',1],['seg',12],['off',3],['seg',4],['gap',1],['seg',9],['gap',2],
+              ['seg',6],['off',1],['seg',11],['gap',1],['seg',5]];
+  var tl = document.getElementById('timeline');
+  SEGS.forEach(function (s) {
+    var d = document.createElement('div'); d.className = s[0]; d.style.flex = String(s[1]); tl.appendChild(d);
+  });
+
+  var WEEK = [{d:'M',v:195,hit:1},{d:'T',v:168},{d:'W',v:192,hit:1,today:1},{d:'T',v:210,hit:1},
+              {d:'F',v:174},{d:'S',v:32},{d:'S',v:0}];
+  var chart = document.getElementById('chart'), MAX = 240;
+  WEEK.forEach(function (x) {
+    var col = document.createElement('div');
+    col.className = 'bar-col' + (x.today ? ' today' : '') + (x.hit ? ' hit' : '');
+    col.innerHTML = '<div class="bar-track"><div class="bar" style="height:' + (x.v / MAX * 100) + '%"></div></div><div class="d">' + x.d + '</div>';
+    col.title = hm(x.v) + ' focused';
+    chart.appendChild(col);
+  });
+
+  var CC = ['#E5BE84','#5FC9A0','#8AA6C8','#E5847B','#E5BE84','#5FC9A0','#C99F5F','#8AA6C8','#5FC9A0'];
+  var cf = document.getElementById('confetti');
+  CC.forEach(function (c, i) {
+    var el = document.createElement('i');
+    el.style.background = c;
+    el.style.transform = 'rotate(' + (i * 37 % 90 - 45) + 'deg)';
+    cf.appendChild(el);
+  });
+
+  /* the brand mark, reused at every size */
+  var BRAND_SVG =
+    '<svg viewBox="0 0 200 108" fill="none" aria-hidden="true">' +
+    '<path d="M100 46C84 22 54 4 18 6c30 6 58 24 78 52z" fill="currentColor"/>' +
+    '<path d="M100 46c16-24 46-42 82-40-30 6-58 24-78 52z" fill="currentColor"/>' +
+    '<circle cx="72" cy="58" r="20" stroke="currentColor" stroke-width="9"/>' +
+    '<circle cx="128" cy="58" r="20" stroke="currentColor" stroke-width="9"/>' +
+    '<circle cx="72" cy="58" r="7.5" fill="currentColor"/>' +
+    '<circle cx="128" cy="58" r="7.5" fill="currentColor"/>' +
+    '<path d="M100 104 90 78h20z" fill="currentColor"/></svg>';
+  ['ic1', 'ic2', 'ic3'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.innerHTML = BRAND_SVG;
+  });
+
+  /* ---------- mind map ----------
+     Classic two-sided radial layout: a hub in the middle, branches curving out
+     left and right to seven limbs, each with its screens hanging off it. */
+  var MINDMAP = [
+    { side:'r', label:'Getting started',      color:'#4E8FBF', kids:[
+        ['welcome','01','Welcome'], ['disclosure','02','Camera, explained'], ['permission','03','Permission'] ]},
+    { side:'r', label:'Deciding what to do',  color:'#C08A3E', kids:[
+        ['goalq','04',"Today's goals"], ['newgoal','05','Plan the work'], ['framing','06','Get set up'] ]},
+    { side:'r', label:'The session',          color:'#4FA07E', kids:[
+        ['session','07','Working'], ['checklist','08','Checklist and pace'], ['nearly','10','Five minutes left'] ]},
+    { side:'r', label:'When you drift',       color:'#C0705F', kids:[
+        ['nudge','11','A nudge'], ['backon','12','Back on track'] ]},
+    { side:'l', label:'Finishing up',         color:'#8E7BB5', kids:[
+        ['early','09','Done early'], ['checkpoint','13',"Time's up"],
+        ['congrats','14','Goal finished'], ['notdone','15','Not quite done'] ]},
+    { side:'l', label:'Looking back',         color:'#5E9CA0', kids:[
+        ['summary','16','Session summary'], ['today','17','How today went'], ['apps','18','Where time went'] ]},
+    { side:'l', label:'Any time',             color:'#A98A5C', kids:[
+        ['usageaccess','19','Usage access'], ['settings','20','Settings'], ['privacy','21','Your data'] ]}
+  ];
+
+  /* The map has two layouts, because a radial one cannot survive a phone.
+     Wide screens get the branching map; narrow ones get the same information
+     as a stacked tree. The switch is on available width, not on a guess about
+     the device, so a resized desktop window behaves like a phone at the point
+     where the radial version would stop being readable. */
+  var MM_RADIAL_MIN = 900;
+
+  function buildMindMapRadial() {
+    var canvas = document.getElementById('mmCanvas');
+    if (!canvas) return;
+
+    var W = 1140, HUB = 132, LIMB_W = 168, LIMB_H = 40, KID_W = 208, KID_H = 34;
+    var KID_GAP = 11, GROUP_GAP = 30, PAD = 26;
+    var CX = W / 2;
+    var LIMB_IN = 118, KID_IN = 322;          // distance from centre to each column
+
+    function sideHeight(side) {
+      var groups = MINDMAP.filter(function (b) { return b.side === side; });
+      var h = 0;
+      groups.forEach(function (b) { h += b.kids.length * (KID_H + KID_GAP) - KID_GAP; });
+      return h + (groups.length - 1) * GROUP_GAP;
+    }
+    var H = Math.max(sideHeight('r'), sideHeight('l'), HUB + 60) + PAD * 2;
+    var CY = H / 2;
+
+    // Drawn at its natural size then scaled to fit, so the geometry stays in
+    // one coordinate system and the wrapper still reserves the right height.
+    var host = canvas.parentElement;
+    var avail = host ? host.clientWidth : W;
+    var k = Math.min(1, avail / W);
+
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    canvas.style.transform = k < 1 ? 'scale(' + k.toFixed(4) + ')' : '';
+    canvas.style.transformOrigin = 'top left';
+    if (host) host.style.height = Math.ceil(H * k) + 'px';
+
+    var paths = [];
+    var html = '';
+
+    ['r', 'l'].forEach(function (side) {
+      var dir = side === 'r' ? 1 : -1;
+      var y = CY - sideHeight(side) / 2;
+
+      MINDMAP.filter(function (b) { return b.side === side; }).forEach(function (b) {
+        var groupTop = y;
+        var groupH = b.kids.length * (KID_H + KID_GAP) - KID_GAP;
+        var limbCY = groupTop + groupH / 2;
+
+        // limb pill, sits between hub and the screen column
+        var limbX = CX + dir * LIMB_IN - (dir === 1 ? 0 : LIMB_W);
+        html += '<div class="mm-limb" style="left:' + limbX + 'px;top:' + (limbCY - LIMB_H / 2) +
+                'px;width:' + LIMB_W + 'px;height:' + LIMB_H + 'px;color:' + b.color + '">' +
+                '<span>' + b.label + '</span></div>';
+
+        // hub to limb, a thick branch
+        var hx = CX + dir * (HUB / 2 - 4), hy = CY;
+        var lx = CX + dir * LIMB_IN;
+        paths.push('<path d="M' + hx + ' ' + hy + ' C' + (hx + dir * 46) + ' ' + hy + ',' +
+                   (lx - dir * 42) + ' ' + limbCY + ',' + lx + ' ' + limbCY +
+                   '" stroke="' + b.color + '" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".85"/>');
+
+        // limb to each screen
+        b.kids.forEach(function (k, i) {
+          var ky = groupTop + i * (KID_H + KID_GAP);
+          var kcy = ky + KID_H / 2;
+          var kx = CX + dir * KID_IN;
+          var sx = CX + dir * (LIMB_IN + LIMB_W);
+          paths.push('<path d="M' + sx + ' ' + limbCY + ' C' + (sx + dir * 44) + ' ' + limbCY + ',' +
+                     (kx - dir * 44) + ' ' + kcy + ',' + kx + ' ' + kcy +
+                     '" stroke="' + b.color + '" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".55"/>');
+
+          var nodeX = dir === 1 ? kx : kx - KID_W;
+          html += '<button class="mm-node" data-go="' + k[0] + '" data-color="' + b.color +
+                  '" style="left:' + nodeX + 'px;top:' + ky + 'px;width:' + KID_W + 'px;height:' + KID_H + 'px;' +
+                  (dir === 1 ? '' : 'justify-content:flex-end;') + '">' +
+                  (dir === 1 ? '<span class="mm-n">' + k[1] + '</span>' + k[2]
+                             : k[2] + '<span class="mm-n">' + k[1] + '</span>') + '</button>';
+        });
+
+        y += groupH + GROUP_GAP;
+      });
+    });
+
+    var hub = '<div class="mm-hub" style="left:' + (CX - HUB / 2) + 'px;top:' + (CY - HUB / 2) +
+              'px;width:' + HUB + 'px;height:' + HUB + 'px">' + BRAND_SVG + '<b>FOCUS OWL</b></div>';
+
+    canvas.innerHTML = '<svg class="mm-lines" viewBox="0 0 ' + W + ' ' + H +
+                       '" preserveAspectRatio="none">' + paths.join('') + '</svg>' + hub + html;
+
+    flowNodes = [].slice.call(canvas.querySelectorAll('.mm-node'));
+  }
+
+  /* The narrow layout: hub on top, each branch a coloured rail with its screens
+     listed under it. Same nodes, same click behaviour, no sideways scrolling. */
+  function buildMindMapStacked() {
+    var canvas = document.getElementById('mmCanvas');
+    if (!canvas) return;
+
+    var host = canvas.parentElement;
+    canvas.style.width = '';
+    canvas.style.height = '';
+    canvas.style.transform = '';
+    if (host) host.style.height = '';
+
+    var html = '<div class="mm-top">' +
+      '<span class="mm-hub-flat">' + BRAND_SVG + '</span>' +
+      '<b>FOCUS OWL</b><span class="mm-top-sub">every screen, in the order you meet them</span></div>';
+
+    html += MINDMAP.map(function (b) {
+      return '<div class="mm-branch" style="--branch:' + b.color + '">' +
+        '<div class="mm-branch-head"><span class="mm-dot"></span>' + b.label + '</div>' +
+        '<div class="mm-branch-kids">' + b.kids.map(function (k) {
+          return '<button class="mm-node mm-node-flat" data-go="' + k[0] + '" data-color="' + b.color + '">' +
+                 '<span class="mm-n">' + k[1] + '</span>' + k[2] + '</button>';
+        }).join('') + '</div></div>';
+    }).join('');
+
+    canvas.innerHTML = html;
+    flowNodes = [].slice.call(canvas.querySelectorAll('.mm-node'));
+  }
+
+  var mmMode = null;
+  function buildMindMap() {
+    var host = document.querySelector('.mm-scroll');
+    var wide = (host ? host.clientWidth : window.innerWidth) >= MM_RADIAL_MIN;
+    var mode = wide ? 'radial' : 'stacked';
+    // Rebuild on a real change of layout, and on every resize while radial so
+    // the scale factor keeps up with the window.
+    if (mode === mmMode && mode === 'stacked') return;
+    mmMode = mode;
+    if (wide) buildMindMapRadial(); else buildMindMapStacked();
+    paintFlow();
+  }
+
+  (function initMindMap() {
+    document.getElementById('mmLegend').innerHTML = MINDMAP.map(function (b) {
+      return '<span><i style="background:' + b.color + '"></i>' + b.label + '</span>';
+    }).join('');
+    buildMindMap();
+    var t = 0;
+    window.addEventListener('resize', function () {
+      clearTimeout(t);
+      t = setTimeout(buildMindMap, 140);
+    });
+  })();
+
+  show('welcome');   // paints the mind map and chips for the opening screen
+
+  renderQueue();
+  renderSteps();
+  renderComposer();
+  syncGoal();
+  paint();
+})();
+</script>
