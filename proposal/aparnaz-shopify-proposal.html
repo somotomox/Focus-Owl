@@ -112,7 +112,7 @@ a{color:var(--henna)}
 .clay{background:var(--clay)}
 
 /* pay */
-.pay{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.pay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
 .pay div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
 .pay strong{font-family:Fraunces,Georgia,serif;font-size:34px;font-weight:500;display:block;color:var(--henna)}
 
@@ -289,9 +289,8 @@ a{color:var(--henna)}
  <div class="wrap">
   <h2>Payment &amp; terms</h2>
   <div class="pay">
-   <div><strong>$480</strong><b>40% upfront</b><p class="muted small" style="margin:4px 0 0">Due on acceptance, when the project starts. Reserves your slot and begins set-up.</p></div>
-   <div><strong>$360</strong><b>30% at design milestone</b><p class="muted small" style="margin:4px 0 0">Due when the Home page and three course pages are approved (around day 7).</p></div>
-   <div><strong>$360</strong><b>30% before launch</b><p class="muted small" style="margin:4px 0 0">Due after your final review, before the store goes live. Everything is paid before launch.</p></div>
+   <div><strong>$720</strong><b>60% upfront</b><p class="muted small" style="margin:4px 0 0">Due on acceptance, when the project starts. Your designs are already in hand, so work begins straight away.</p></div>
+   <div><strong>$480</strong><b>40% at handover</b><p class="muted small" style="margin:4px 0 0">Due when we hand the finished store over to you, before it goes live. Everything is paid before launch.</p></div>
   </div>
   <ul class="list" style="margin-top:22px" id="terms-list"></ul>
  </div>
@@ -304,9 +303,9 @@ a{color:var(--henna)}
   <p class="muted" id="optticks"></p>
   <div class="sign">
    <div><p class="small" style="margin:0 0 4px"><b>Client — Aparnaz Lash &amp; Brow Studio</b></p><div class="line"></div><p class="muted small" style="margin-top:6px">Signature</p>
-    <div class="fields"><div>&nbsp;<span>Full name</span></div><div>&nbsp;<span>Date</span></div></div><div class="fields"><div>&nbsp;<span>Title / role</span></div><div>&nbsp;<span>Email</span></div></div></div>
+    <div class="fields"><div>&nbsp;<span>Full name</span></div><div>&nbsp;<span>Date</span></div></div></div>
    <div><p class="small" style="margin:0 0 4px"><b>Developer — Somotomox</b></p><div class="line"><span class="sig">Rakibul Hassan</span></div><p class="muted small" style="margin-top:6px">Signature</p>
-    <div class="fields"><div>Rakibul Hassan<span>Full name</span></div><div>12 December 2026<span>Date</span></div></div><div class="fields"><div>&nbsp;<span>Title / role</span></div><div>&nbsp;<span>Email</span></div></div></div>
+    <div class="fields"><div>Rakibul Hassan<span>Full name</span></div><div>12 December 2026<span>Date</span></div></div></div>
   </div>
  </div>
 </section>
@@ -357,7 +356,7 @@ const S=[
 ];
 const N=["Collaborator access to your Shopify store","Final photos for placeholders #1, #2, #3 and #7, plus any studio shots","Upcoming course dates and the number of seats for each","Retail product list with photos, prices and descriptions","Policy wording, or approval of the drafts we prepare from your FAQ","Logo files and domain login, for launch day"];
 const X=["Shopify subscription and any paid apps (we'll recommend free options first)","New copywriting beyond the text already in your designs","Product photography or video production","More than 10 retail products (we'll quote extra uploads if needed)","Pages not listed in this proposal, or major design changes after approval"];
-const T=["Two rounds of revisions per phase are included","Prices are fixed and in USD; the proposal is valid for 30 days from 12 December 2026","The timeline pauses while we wait for content or feedback from you","You own the finished theme and all content once the final payment is made","Optional pages are billed at $100 each on top of the $1,200 total, split across the same three payments","Work on each phase starts once the payment before it is received"];
+const T=["Two rounds of revisions per phase are included","Prices are fixed and in USD; the proposal is valid for 30 days from 12 December 2026","The timeline pauses while we wait for content or feedback from you","You own the finished theme and all content once the final payment is made","Optional pages are billed at $100 each on top of the $1,200 total, split across the same two payments","Work starts once the upfront payment is received"];
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const $=id=>document.getElementById(id);
 const row=(x,tag)=>`<div class="row"><div><h4>${esc(x.t)}${tag}</h4><p>${esc(x.d)}</p>${x.b&&x.b.length?`<ul>${x.b.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:""}</div><div class="price">${x.p?"$"+x.p:"Included"}</div></div>`;
