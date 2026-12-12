@@ -199,7 +199,7 @@ a{color:var(--henna)}
 </header>
 
 <nav class="nav"><div class="scroll">
- <a href="#review">What we found</a><a href="#scope">Scope &amp; pricing</a><a href="#optional">Optional pages</a><a href="#timeline">Timeline</a><a href="#included">What's included</a><a href="#terms">Payment &amp; terms</a><a href="#accept">Acceptance</a>
+ <a href="#review">What we found</a><a href="#scope">Scope &amp; pricing</a><a href="#optional">Optional pages</a><a href="#timeline">Timeline</a><a href="#included">What's included</a><a href="#store">Store &amp; support</a><a href="#terms">Payment &amp; terms</a><a href="#accept">Acceptance</a>
 </div></nav>
 
 <section class="band" id="review">
@@ -285,7 +285,19 @@ a{color:var(--henna)}
  </div>
 </section>
 
-<section class="band clay" id="terms">
+<section class="band clay" id="store">
+ <div class="wrap">
+  <h2>Two ways to set up your store, with different free support</h2>
+  <p class="muted">The build, price and timeline are the same either way. Only the free support after launch changes.</p>
+  <div class="pay">
+   <div><span class="tag t-need" style="margin:0 0 10px">Option 1</span><b style="display:block;font-size:18px">You already have a Shopify store</b><p class="muted small" style="margin:6px 0 14px">Send us collaborator access and we build directly in your store.</p><strong>7 days</strong><b>Free support after launch</b><p class="muted small" style="margin:4px 0 0">At most 7 days of fixes to anything we built, starting on launch day.</p></div>
+   <div style="border:2px solid var(--henna)"><span class="tag t-have" style="margin:0 0 10px">Option 2 · Recommended</span><b style="display:block;font-size:18px">We create the store and transfer it to you</b><p class="muted small" style="margin:6px 0 14px">We set up a new Shopify store from our side, build everything in it, then transfer full ownership to you at handover.</p><strong>1 month</strong><b>Free after-sales support</b><p class="muted small" style="margin:4px 0 0">Basic SEO and maintenance support for one month after launch. Your Shopify plan billing starts in your name when the store is transferred.</p></div>
+  </div>
+  <p class="muted small" style="margin-top:14px">The 1-month after-sales support applies only to stores we create and transfer. With Option 1, free support ends after 7 days at most; further help is available on request.</p>
+ </div>
+</section>
+
+<section class="band" id="terms">
  <div class="wrap">
   <h2>Payment &amp; terms</h2>
   <div class="pay">
@@ -296,11 +308,12 @@ a{color:var(--henna)}
  </div>
 </section>
 
-<section class="band" id="accept">
+<section class="band clay" id="accept">
  <div class="wrap">
   <h2>Acceptance</h2>
   <p>Sign below to accept this proposal, Part A and Part B for $1,200, plus any optional pages ticked here:</p>
   <p class="muted" id="optticks"></p>
+  <p class="muted">Store set-up: &nbsp;☐ Option 1, your existing store (7 days free support) &nbsp;&nbsp; ☐ Option 2, create and transfer a new store (1 month free support)</p>
   <div class="sign">
    <div><p class="small" style="margin:0 0 4px"><b>Client — Aparnaz Lash &amp; Brow Studio</b></p><div class="line"></div><p class="muted small" style="margin-top:6px">Signature</p>
     <div class="fields"><div>&nbsp;<span>Full name</span></div><div>&nbsp;<span>Date</span></div></div></div>
@@ -340,7 +353,7 @@ const C=[
  {t:"Retail product upload",d:"Up to 10 retail products added from your photos and descriptions."},
  {t:"Checkout branding",d:"Logo, colours and fonts on checkout, with order confirmation emails to match."},
  {t:"Speed and SEO basics",d:"Compressed images, lazy-loaded videos, page titles, meta descriptions and social share images."},
- {t:"Testing, launch and 14 days of support",d:"Tested on phone, tablet and desktop in all major browsers, connected to your domain, plus two weeks of fixes after launch."}
+ {t:"Testing, launch and free support",d:"Tested on phone, tablet and desktop in all major browsers and connected to your domain. Free support afterwards: up to 7 days on your existing store, or 1 month of SEO and maintenance support if we create and transfer the store."}
 ];
 const D=[
  {t:"All trainings overview",p:100,d:"One page comparing the three courses side by side, with upcoming dates. Useful for ads and Instagram links."},
@@ -354,7 +367,7 @@ const S=[
  {w:"Days 8–11",t:"Store pages",b:["Shop, product and cart","Contact, policies, search and 404","Review round 2"]},
  {w:"Days 12–14",t:"Launch",b:["Device and browser testing","Test purchase of a course seat","Domain connected and live"]}
 ];
-const N=["Collaborator access to your Shopify store","Final photos for placeholders #1, #2, #3 and #7, plus any studio shots","Upcoming course dates and the number of seats for each","Retail product list with photos, prices and descriptions","Policy wording, or approval of the drafts we prepare from your FAQ","Logo files and domain login, for launch day"];
+const N=["Your Shopify store: collaborator access if you already have one, or the go-ahead for us to create one and transfer it to you","Final photos for placeholders #1, #2, #3 and #7, plus any studio shots","Upcoming course dates and the number of seats for each","Retail product list with photos, prices and descriptions","Policy wording, or approval of the drafts we prepare from your FAQ","Logo files and domain login, for launch day"];
 const X=["Shopify subscription and any paid apps (we'll recommend free options first)","New copywriting beyond the text already in your designs","Product photography or video production","More than 10 retail products (we'll quote extra uploads if needed)","Pages not listed in this proposal, or major design changes after approval"];
 const T=["Two rounds of revisions per phase are included","Prices are fixed and in USD; the proposal is valid for 30 days from 12 December 2026","The timeline pauses while we wait for content or feedback from you","You own the finished theme and all content once the final payment is made","Optional pages are billed at $100 each on top of the $1,200 total, split across the same two payments","Work starts once the upfront payment is received"];
 const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
